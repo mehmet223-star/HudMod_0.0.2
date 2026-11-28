@@ -206,6 +206,7 @@ final class Mods {
         Extra7.init();
         Extra8.init();
         Extra9.init();
+        Extra10.init();
         describe();
     }
 

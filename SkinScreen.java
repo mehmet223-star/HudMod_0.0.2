@@ -77,23 +77,26 @@ public class SkinScreen extends Screen {
         layout();
         var m = mod();
         c.fill(0, 0, width, height, 0xB0000000);
+        Gfx.rrect(c, px - 1, py - 1, pw + 2, ph + 3, 0x30000000, true);
         Gfx.rrect(c, px, py, pw, ph, 0xFF000000 | Theme.panel(), true);
+        Gfx.border(c, px, py, pw, ph, 0xFF000000 | Theme.line());
         int acc = 0xFF000000 | Mods.accent();
-        c.fill(px + 8, py, px + pw - 8, py + 1, acc);
-        Ui.spacedBold(c, textRenderer, "SKIN & PELERIN", px + 12, py + 9, acc, true);
+        Gfx.rrect(c, px + 12, py + 11, 2, 11, acc, false);
+        Ui.bold(c, textRenderer, "Skin & Pelerin", px + 19, py + 12, TEXT);
         if (m == null) return;
 
         int listH = ph - HEAD - FOOT;
         int lx = px + 8, rx = px + pw - 8 - listW, ty = py + HEAD;
 
-        Ui.text(c, textRenderer, "SKIN", lx, ty - 10, DIM, false);
+        Ui.bold(c, textRenderer, "Skin", lx, ty - 11, DIM);
         drawList(c, mx, my, lx, ty, listH, m.files, m.sSkin.value, scrollS, "Kapalı (kendi skinim)");
-        Ui.text(c, textRenderer, "PELERİN", rx, ty - 10, DIM, false);
+        Ui.bold(c, textRenderer, "Pelerin", rx, ty - 11, DIM);
         drawList(c, mx, my, rx, ty, listH, m.capes, m.sCape.value, scrollC, "Kapalı");
 
         // önizleme
         int midX = lx + listW + 6, midW = rx - 6 - midX;
-        Gfx.rrect(c, midX, ty, midW, listH, 0x30FFFFFF, true);
+        Gfx.rrect(c, midX, ty, midW, listH, 0xFF000000 | Theme.card(), true);
+        Gfx.border(c, midX, ty, midW, listH, 0xFF000000 | Theme.line());
         int s = Math.max(2, Math.min(5, Math.min((listH - 16) / 32, (midW - 12) / 36)));
         int fy = ty + (listH - 32 * s) / 2;
         int cx1 = midX + midW / 4, cx2 = midX + midW * 3 / 4;
@@ -117,12 +120,13 @@ public class SkinScreen extends Screen {
 
     private void btn(DrawContext c, int mx, int my, int x, int y, int w, String s) {
         boolean h = Gfx.in(mx, my, x, y, w, 18);
-        Gfx.rrect(c, x, y, w, 18, h ? 0x50FFFFFF : 0x30FFFFFF, true);
+        Gfx.rrect(c, x, y, w, 18, Anim.mix(0xFF000000 | Theme.btn(), 0xFFFFFFFF, h ? 0.12f : 0f), true);
         Ui.center(c, textRenderer, s, x + w / 2, y + 5, TEXT, false);
     }
 
     private void drawList(DrawContext c, int mx, int my, int x, int y, int h, List<Extra4.Entry> items, int sel, int scroll, String off) {
-        Gfx.rrect(c, x, y, listW, h, 0x20FFFFFF, true);
+        Gfx.rrect(c, x, y, listW, h, 0xFF000000 | Theme.card(), true);
+        Gfx.border(c, x, y, listW, h, 0xFF000000 | Theme.line());
         int rows = h / ROWH;
         int acc = 0xFF000000 | Mods.accent();
         for (int r = 0; r < rows; r++) {
@@ -130,7 +134,10 @@ public class SkinScreen extends Screen {
             if (idx > items.size()) break;
             int ry = y + r * ROWH;
             boolean hov = Gfx.in(mx, my, x, ry, listW, ROWH);
-            if (idx == sel) c.fill(x + 1, ry, x + listW - 1, ry + ROWH, (0x55 << 24) | (acc & 0xFFFFFF));
+            if (idx == sel) {
+                c.fill(x + 1, ry, x + listW - 1, ry + ROWH, Anim.mix(0xFF000000 | Theme.card(), acc, 0.30f));
+                c.fill(x + 1, ry + 2, x + 3, ry + ROWH - 2, acc);
+            }
             else if (hov) c.fill(x + 1, ry, x + listW - 1, ry + ROWH, 0x25FFFFFF);
             String s = idx == 0 ? off : items.get(idx - 1).label;
             boolean pre = idx > 0 && items.get(idx - 1).preset();

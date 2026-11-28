@@ -30,7 +30,6 @@ final class Extra2 {
         hitbox = new HitboxMod(false);
         Mods.add(hitbox.at(0, 0, 0, 0), false);
         Mods.add(new MinimapMod(false).at(0, 2, 6, 84), false);
-        Mods.add(new SkinMod(false).at(0, 0, 0, 0), false);
     }
 
     // ================= Düşük Ateş =================

@@ -26,7 +26,7 @@ public class HudMod implements ClientModInitializer {
     public static long tick = 1;
     public static long tickNs = System.nanoTime();
     static KeyBinding openMenu;
-    public static KeyBinding focusKey, clipKey, zoomKey, snapKey, wpKey, stopKey, stopResetKey, noteKey;
+    public static KeyBinding kitEditKey, kitApplyKey, focusKey, clipKey, zoomKey, snapKey, wpKey, stopKey, stopResetKey, noteKey;
 
     @Override
     public void onInitializeClient() {
@@ -57,6 +57,11 @@ public class HudMod implements ClientModInitializer {
                 "key.hudmod.focus", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F7, cat));
         clipKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.hudmod.clip", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F8, cat));
+
+        kitEditKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hudmod.kitedit", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_U, cat));
+        kitApplyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hudmod.kitapply", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, cat));
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient()) Mods.onAttack(entity);
@@ -109,6 +114,21 @@ public class HudMod implements ClientModInitializer {
             if (screen instanceof TitleScreen) {
                 Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("GDF Client"),
                         b -> client.setScreen(new ModMenuScreen(null))).dimensions(4, 4, 84, 20).build());
+                Promo.load();
+                int py0 = h - 64;
+                ButtonWidget[] pb = new ButtonWidget[2];
+                pb[0] = ButtonWidget.builder(Text.literal("Discord"), b -> {
+                    if (Promo.discord.isEmpty()) { b.setMessage(Text.literal("Yakında")); return; }
+                    client.keyboard.setClipboard(Promo.discord);
+                    b.setMessage(Text.literal("Kopyalandı"));
+                }).dimensions(4, py0, 60, 16).build();
+                pb[1] = ButtonWidget.builder(Text.literal("TikTok"), b -> {
+                    if (Promo.tiktok.isEmpty()) { b.setMessage(Text.literal("Yakında")); return; }
+                    client.keyboard.setClipboard(Promo.tiktok);
+                    b.setMessage(Text.literal("Kopyalandı"));
+                }).dimensions(68, py0, 60, 16).build();
+                Screens.getButtons(screen).add(pb[0]);
+                Screens.getButtons(screen).add(pb[1]);
                 Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Skin & Pelerin"),
                         b -> client.setScreen(new SkinScreen(screen))).dimensions(4, 28, 84, 20).build());
             }
@@ -119,8 +139,14 @@ public class HudMod implements ClientModInitializer {
                     Gfx.rrect(c, 1, 1, 90, 50, 0xCC0B0D13, true);
                     Gfx.border(c, 1, 1, 90, 50, 0x22FFFFFF);
                     c.fill(5, 1, 87, 2, 0xFF000000 | (acc & 0xFFFFFF));
+                    Gfx.rrect(c, 1, s.height - 80, 130, 62, 0xCC0B0D13, true);
+                    Gfx.border(c, 1, s.height - 80, 130, 62, 0x22FFFFFF);
+                    c.fill(5, s.height - 80, 127, s.height - 79, 0xFF000000 | (acc & 0xFFFFFF));
                 });
                 ScreenEvents.afterRender(screen).register((s, c, mx, my, d) -> {
+                    Ui.bold(c, client.textRenderer, "Topluluk", 7, s.height - 76, 0xFF000000 | (Mods.accent() & 0xFFFFFF));
+                    Ui.text(c, client.textRenderer, Promo.discord.isEmpty() ? "Link: gdfclient/promo.txt" : Ui.fit(client.textRenderer, Promo.discord, 120), 7, s.height - 44, 0x99FFFFFF, false);
+                    Ui.text(c, client.textRenderer, Promo.tiktok.isEmpty() ? "" : Ui.fit(client.textRenderer, Promo.tiktok, 120), 7, s.height - 34, 0x99FFFFFF, false);
                     String f = "GDF Client";
                     Ui.text(c, client.textRenderer, f, s.width - Ui.w(client.textRenderer, f) - 6, s.height - 12, 0x99FFFFFF, false);
                 });
@@ -149,6 +175,7 @@ public class HudMod implements ClientModInitializer {
             if (mc.player != null && mc.world != null && mc.currentScreen == null) Waypoints.addHere(mc, null, false);
         }
         Extra9.keys(mc);
+        Extra10.keys(mc);
         Mods.tick(mc);
 
         boolean perf = Mods.g("perf").on();

@@ -7,6 +7,8 @@
   "key.hudmod.stopreset": "Kronometre Sifirla",
   "key.hudmod.note": "Hizli Not",
   "key.hudmod.focus": "Odak Modu",
+  "key.hudmod.kitedit": "Kit Editoru",
+  "key.hudmod.kitapply": "Secili Kiti Uygula",
   "key.hudmod.clip": "Klip Isaretleyici",
   "key.category.hudmod.main": "GDF Client"
 }
