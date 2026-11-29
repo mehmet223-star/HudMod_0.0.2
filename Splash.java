@@ -3,7 +3,7 @@ package com.example.hudmod;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 
-/** Oyun açılışında ana menü üzerinde bir kez oynayan GDF Client açılış animasyonu. */
+/** Oyun açılışında ana menü üzerinde bir kez oynayan Rift Client açılış animasyonu. */
 final class Splash {
     private Splash() {}
 
@@ -32,12 +32,13 @@ final class Splash {
         int acc = Mods.accent();
         var m = c.getMatrices();
 
-        // GDF
+        Glyph.logo(c, w / 2, h / 2 - 62, 30, col(acc, a), col(0xFFFFFF, a));
+        // Rift
         float s = 3.4f - (1f - in) * 0.8f;
         m.pushMatrix();
         m.translate(w / 2f, h / 2f - 30f);
         m.scale(s, s);
-        Ui.spacedCenterBold(c, tr, "GDF", 0, 0, col(0xFFFFFF, a), true);
+        Ui.spacedCenterBold(c, tr, "Rift", 0, 0, col(0xFFFFFF, a), true);
         m.popMatrix();
 
         // CLIENT

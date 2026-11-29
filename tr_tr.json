@@ -1,5 +1,5 @@
 {
-  "key.hudmod.editor": "GDF Menusunu Ac",
+  "key.hudmod.editor": "Rift Menusunu Ac",
   "key.hudmod.zoom": "Zoom",
   "key.hudmod.snaplook": "Snaplook (arkaya bak)",
   "key.hudmod.waypoint": "Waypoint Ekle",
@@ -10,5 +10,5 @@
   "key.hudmod.kitedit": "Kit Editoru",
   "key.hudmod.kitapply": "Secili Kiti Uygula",
   "key.hudmod.clip": "Klip Isaretleyici",
-  "key.category.hudmod.main": "GDF Client"
+  "key.category.hudmod.main": "Rift Client"
 }

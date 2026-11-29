@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** GDF sunucu listesi (gdf_servers.json). Katılma sadece ana menüdeyken çalışır. */
+/** Rift sunucu listesi (gdf_servers.json). Katılma sadece ana menüdeyken çalışır. */
 final class Servers {
     private Servers() {}
 

@@ -79,7 +79,7 @@ public final class ModHooks {
             mRender.invoke(proc, mFb.invoke(mc), fAlloc.get(gameRenderer));
         } catch (Throwable t) {
             blurBroken = true;
-            System.err.println("[GDF Client] Motion Blur kapatıldı: " + t);
+            System.err.println("[Rift Client] Motion Blur kapatıldı: " + t);
         }
     }
 

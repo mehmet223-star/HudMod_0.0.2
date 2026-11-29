@@ -1,6 +1,9 @@
 package com.example.hudmod;
 
 import net.minecraft.client.gui.Click;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
@@ -13,15 +16,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** GDF Client ana menüsü: profiller, kategori filtreleri, modül kartları, waypointler, ayarlar. */
+/** Rift Client ana menüsü: profiller, kategori filtreleri, modül kartları, waypointler, ayarlar. */
 public class ModMenuScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, GREEN = 0xFF2BAA5F, RED = 0xFFC4244A;
     private static final String[] CHIPS = {"Hepsi", "Yeni", "HUD", "PvP", "Utility"};
     private static final String[] TABS_L = {"Modlar", "Waypoints", "Sunucular", "Ayarlar"};
     private static final String[] TABS_S = {"Modlar", "WP", "SRV", "Ayar"};
-    private static final String[] SET_CHIPS = {"Hepsi", "Görünüm", "HUD", "Editör", "Profil"};
+    private static final String[] SET_CHIPS = {"Hepsi", "Görünüm", "HUD", "Editör", "Profil", "Tuşlar"};
     private static final int SH_H = 14, SI_H = 16;
-    private static final int HEAD = 6, NAV = 26, CH = 84, GAP = 6, ROW = 20, WROW = 26;
+    private static final int HEAD = 6, NAV = 26, GAP = 6, ROW = 20, WROW = 26;
 
     private float open = 0.1f, scroll, scrollT;
     private int tab, filter;
@@ -33,7 +36,9 @@ public class ModMenuScreen extends Screen {
     private int setChip, sideScroll, lmx, lmy, ny;
     private boolean favOnly;
     private final Map<Setting, Float> sw = new HashMap<>();
-    private int pw, ph, px, py, side, gx, gy, gw, gh, cols, cardW;
+    private int pw, ph, px, py, side, gx, gy, gw, gh, cols, cardW, ch = 84;
+    private boolean listView;
+    private KeyBinding rebinding;
     private String flash = "";
     private long flashUntil;
     private TextFieldWidget field, search;
@@ -50,7 +55,7 @@ public class ModMenuScreen extends Screen {
     }
 
     public ModMenuScreen(Mod opt) {
-        super(Text.literal("GDF Client"));
+        super(Text.literal("Rift Client"));
         this.opt = opt;
     }
 
@@ -119,7 +124,9 @@ public class ModMenuScreen extends Screen {
         gw = pw - side - 18;
         gy = py + HEAD + 26;
         gh = py + ph - gy - 8;
-        cols = gw >= 380 ? 4 : gw >= 290 ? 3 : 2;
+        listView = Mods.g("viewmode").value == 1;
+        cols = listView ? (gw >= 380 ? 2 : 1) : gw >= 380 ? 4 : gw >= 290 ? 3 : 2;
+        ch = listView ? 30 : 84;
         cardW = (gw - 8 - (cols - 1) * GAP) / cols;
     }
 
@@ -144,7 +151,7 @@ public class ModMenuScreen extends Screen {
             r.addAll(opt.settings);
             return r;
         }
-        String[] groups = {"GÖRÜNÜM", "HUD", "EDİTÖR", "PROFİL"};
+        String[] groups = {"GÖRÜNÜM", "HUD", "EDİTÖR", "PROFİL", "TUŞLAR"};
         for (int g = 0; g < groups.length; g++) {
             if (setChip != 0 && setChip != g + 1) continue;
             if (setChip == 0) r.add("#" + groups[g]);
@@ -153,6 +160,7 @@ public class ModMenuScreen extends Screen {
                 r.add("@copy");
                 r.add("@paste");
             }
+            if (g == 4) r.addAll(HudMod.keyRows());
         }
         return r;
     }
@@ -161,7 +169,7 @@ public class ModMenuScreen extends Screen {
 
     private float maxScroll() {
         int total;
-        if (grid()) total = ((list().size() + cols - 1) / cols) * (CH + GAP);
+        if (grid()) total = ((list().size() + cols - 1) / cols) * (ch + GAP);
         else if (wpView()) total = Waypoints.list(client).size() * WROW + 4;
         else if (srvView()) total = Servers.ALL.size() * WROW + 4;
         else total = rowCount() * ROW + 4;
@@ -297,13 +305,14 @@ public class ModMenuScreen extends Screen {
         Gfx.border(c, px, py, pw, ph, ca(Theme.line()));
 
         // ---- üst sekme satırı ----
+        Glyph.logo(c, px + 12, ny + 12, 13, ca(acc()), ca(0xFFFFFFFF));
         m.pushMatrix();
-        m.translate(px + 4, ny + 4);
+        m.translate(px + 23, ny + 4);
         m.scale(1.5f, 1.5f);
-        Ui.spacedBold(c, textRenderer, "GDF", 0, 0, ca(acc()), true);
+        Ui.spacedBold(c, textRenderer, "Rift", 0, 0, ca(TEXT), false);
         m.popMatrix();
         if (side >= 90) {
-            int x2 = px + 4 + Math.round(Ui.swBold(textRenderer, "GDF") * 1.5f) + 5;
+            int x2 = px + 23 + Math.round(Ui.swBold(textRenderer, "Rift") * 1.5f) + 5;
             Ui.text(c, textRenderer, "Client", x2, ny + 9, ca(DIM), false);
         }
         int tx = gx;
@@ -457,17 +466,37 @@ public class ModMenuScreen extends Screen {
         c.enableScissor(gx - 2, gy, gx + gw + 2, gy + gh);
         for (int i = 0; i < l.size(); i++) {
             Mod md = l.get(i);
-            int x = gx + (i % cols) * (cardW + GAP), y = gy + (i / cols) * (CH + GAP) - Math.round(scroll);
-            if (y + CH < gy || y > gy + gh) continue;
-            boolean hov = Gfx.in(mx, my, x, y, cardW, CH) && my >= gy && my <= gy + gh;
+            int x = gx + (i % cols) * (cardW + GAP), y = gy + (i / cols) * (ch + GAP) - Math.round(scroll);
+            if (y + ch < gy || y > gy + gh) continue;
+            boolean hov = Gfx.in(mx, my, x, y, cardW, ch) && my >= gy && my <= gy + gh;
             if (hov) hoverMod = md;
             md.hover = anim() ? Anim.to(md.hover, hov ? 1f : 0f, 14f) : (hov ? 1f : 0f);
             float en = md.anim;
             int accent = acc();
             boolean on = md.enabled;
             int cbg = Anim.mix(Theme.card(), Theme.cardHov(), md.hover);
-            Gfx.rrect(c, x, y, cardW, CH, ca(cbg), true);
-            Gfx.border(c, x, y, cardW, CH, ca(Anim.mix(Anim.mix(Theme.line(), accent, md.hover * 0.35f), accent, en * 0.55f)));
+            if (listView) {
+                Gfx.rrect(c, x, y, cardW, ch, ca(cbg), true);
+                Gfx.border(c, x, y, cardW, ch, ca(Anim.mix(Anim.mix(Theme.line(), accent, md.hover * 0.35f), accent, en * 0.55f)));
+                int lt = Anim.mix(Theme.btn(), Anim.mix(Theme.panel(), accent, 0.30f), en);
+                Gfx.rrect(c, x + 6, y + 4, 22, 22, ca(lt), true);
+                Glyph.draw(c, Glyph.forMod(md), x + 17, y + 15, 12, ca(Anim.mix(0xFF6B7385, 0xFFFFFFFF, en)));
+                int nameW = Math.max(30, cardW - 34 - 100);
+                Ui.bold(c, textRenderer, Ui.fit(textRenderer, md.name, nameW), x + 34, y + 5, ca(Anim.mix(0xFF8C93A4, TEXT, en)));
+                String lds = md.desc.isEmpty() ? md.cat.name() : md.desc;
+                Ui.text(c, textRenderer, Ui.fit(textRenderer, lds, nameW), x + 34, y + 16, ca(0xFF666E80), false);
+                Gfx.heart(c, x + cardW - 88, y + 11, ca(md.fav ? 0xFFFF4D6A : 0xFF3F4555));
+                boolean lg = Gfx.in(mx, my, x + cardW - 70, y + 6, 18, 18);
+                int lgb = lg ? Anim.mix(Theme.btn(), 0xFFFFFFFF, 0.1f) : Theme.btn();
+                Gfx.rrect(c, x + cardW - 70, y + 6, 18, 18, ca(lgb), true);
+                Gfx.gear(c, x + cardW - 61, y + 15, ca(lg ? TEXT : 0xFF8C94A8), ca(lgb));
+                int lsx = x + cardW - 33, lsy = y + 9;
+                Gfx.rrect(c, lsx, lsy, 26, 12, ca(Anim.mix(0xFF2A2F3C, accent, en)), true);
+                Gfx.rrect(c, lsx + 2 + Math.round(en * 14), lsy + 2, 8, 8, ca(onCol(Anim.mix(0xFF2A2F3C, accent, en))), true);
+                continue;
+            }
+            Gfx.rrect(c, x, y, cardW, ch, ca(cbg), true);
+            Gfx.border(c, x, y, cardW, ch, ca(Anim.mix(Anim.mix(Theme.line(), accent, md.hover * 0.35f), accent, en * 0.55f)));
             if (en > 0.02f) c.fill(x + 8, y + 1, x + cardW - 8, y + 2, ca(wa(accent, (int) (en * 200))));
 
             // ikon karosu
@@ -618,6 +647,13 @@ public class ModMenuScreen extends Screen {
                 drawSwitch(c, ctlR - 28, y + 3, opt.anim);
                 continue;
             }
+            if (o instanceof Object[] kr) {
+                KeyBinding kb = (KeyBinding) kr[0];
+                Ui.text(c, textRenderer, (String) kr[1], gx + 8, y + 5, ca(TEXT), false);
+                String kt = rebinding == kb ? "Bir tuşa bas..." : kb.getBoundKeyLocalizedText().getString();
+                btn(c, ctlR - 96, y + 2, 96, 14, Ui.fit(textRenderer, kt, 90), rebinding == kb ? acc() : Theme.btn(), mx, my);
+                continue;
+            }
             if (o instanceof String act) {
                 boolean copy = act.equals("@copy");
                 Ui.text(c, textRenderer, copy ? "Aktif profili panoya kopyala" : "Panodan profil içe aktar", gx + 8, y + 5, ca(TEXT), false);
@@ -742,23 +778,26 @@ public class ModMenuScreen extends Screen {
             if (my >= gy && my <= gy + gh) {
                 List<Mod> l = list();
                 for (int i = 0; i < l.size(); i++) {
-                    int x = gx + (i % cols) * (cardW + GAP), y = gy + (i / cols) * (CH + GAP) - Math.round(scroll);
-                    boolean inCard = Gfx.in(mx, my, x, y, cardW, CH);
+                    int x = gx + (i % cols) * (cardW + GAP), y = gy + (i / cols) * (ch + GAP) - Math.round(scroll);
+                    boolean inCard = Gfx.in(mx, my, x, y, cardW, ch);
                     if (!inCard) continue;
-                    if (Gfx.in(mx, my, x + cardW - 17, y + 3, 14, 12)) {
+                    int[] fr = listView ? new int[]{x + cardW - 91, y + 8, 14, 14} : new int[]{x + cardW - 17, y + 3, 14, 12};
+                    int[] gr = listView ? new int[]{x + cardW - 70, y + 6, 18, 18} : new int[]{x + 5, y + 62, 18, 16};
+                    int[] tr = listView ? new int[]{x + cardW - 36, y + 5, 32, 20} : new int[]{x + 27, y + 62, cardW - 32, 16};
+                    if (Gfx.in(mx, my, fr[0], fr[1], fr[2], fr[3])) {
                         click();
                         l.get(i).fav = !l.get(i).fav;
                         Profiles.save();
                         return true;
                     }
                     // sağ tık (mobilde uzun basış) kartın herhangi bir yerinde ayarları açar
-                    if (b == 1 || Gfx.in(mx, my, x + 5, y + 62, 18, 16)) {
+                    if (b == 1 || Gfx.in(mx, my, gr[0], gr[1], gr[2], gr[3])) {
                         click();
                         opt = l.get(i);
                         scroll = scrollT = 0;
                         return true;
                     }
-                    if (Gfx.in(mx, my, x + 27, y + 62, cardW - 32, 16)) { click(); l.get(i).toggle(); return true; }
+                    if (Gfx.in(mx, my, tr[0], tr[1], tr[2], tr[3])) { click(); l.get(i).toggle(); return true; }
                 }
                 dragScroll = true;
             }
@@ -831,6 +870,7 @@ public class ModMenuScreen extends Screen {
             if (i >= 0 && i < rows.size()) {
                 Object o = rows.get(i);
                 if (o == null) { click(); opt.toggle(); return true; }
+                if (o instanceof Object[] kr) { click(); rebinding = (KeyBinding) kr[0]; return true; }
                 if (o instanceof String str) {
                     if (str.equals("@copy")) {
                         click();
@@ -859,6 +899,23 @@ public class ModMenuScreen extends Screen {
             dragScroll = true;
         }
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        if (rebinding != null) {
+            int k = input.key();
+            if (k == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                rebinding = null;
+                return true;
+            }
+            rebinding.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(k));
+            KeyBinding.updateKeysByCode();
+            client.options.write();
+            rebinding = null;
+            return true;
+        }
+        return super.keyPressed(input);
     }
 
     @Override

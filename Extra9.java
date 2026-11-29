@@ -33,7 +33,7 @@ final class Extra9 {
 
     static void init() {
         focusMod = new FocusMod(false);
-        focusMod.desc = "Tek tuşla chat, tab ve gereksiz HUD'ları gizler; sadece savaş göstergeleri kalır. Tuş: Kontroller > GDF Client.";
+        focusMod.desc = "Tek tuşla chat, tab ve gereksiz HUD'ları gizler; sadece savaş göstergeleri kalır. Tuş: Kontroller > Rift Client.";
         focusMod.isNew = true;
         Mods.add(focusMod.at(0, 0, 0, 0), false);
 
@@ -56,7 +56,7 @@ final class Extra9 {
         while (HudMod.focusKey != null && HudMod.focusKey.wasPressed()) {
             if (focusMod != null && focusMod.active) {
                 focusOn = !focusOn;
-                if (mc.player != null) mc.player.sendMessage(Text.literal("[GDF] Odak modu: " + (focusOn ? "açık" : "kapalı")), true);
+                if (mc.player != null) mc.player.sendMessage(Text.literal("[Rift] Odak modu: " + (focusOn ? "açık" : "kapalı")), true);
             }
         }
         while (HudMod.clipKey != null && HudMod.clipKey.wasPressed()) {
@@ -175,7 +175,7 @@ final class Extra9 {
                 Files.createDirectories(f.getParent());
                 Files.writeString(f, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             } catch (Exception ignored) {}
-            if (mc.player != null) mc.player.sendMessage(Text.literal("[GDF] Klip işareti: " + what + " (" + off + ")"), true);
+            if (mc.player != null) mc.player.sendMessage(Text.literal("[Rift] Klip işareti: " + what + " (" + off + ")"), true);
         }
     }
 }

@@ -12,7 +12,7 @@ final class Extra10 {
 
     static void init() {
         kitMod = new KitMod(false);
-        kitMod.desc = "Envanter düzenini (kit) kaydet, tek tuşla eşyaları yerine diz. Tuşlar: Kontroller > GDF Client.";
+        kitMod.desc = "Envanter düzenini (kit) kaydet, tek tuşla eşyaları yerine diz. Tuşlar: Kontroller > Rift Client.";
         kitMod.isNew = true;
         Mods.add(kitMod.at(0, 0, 0, 0), false);
     }
@@ -24,7 +24,7 @@ final class Extra10 {
         while (HudMod.kitApplyKey != null && HudMod.kitApplyKey.wasPressed()) {
             if (kitMod != null && kitMod.active && mc.player != null) {
                 Kits.load();
-                if (Kits.selected() == null) mc.player.sendMessage(Text.literal("[GDF] Önce bir kit kaydet (Kit Editörü tuşu)"), true);
+                if (Kits.selected() == null) mc.player.sendMessage(Text.literal("[Rift] Önce bir kit kaydet (Kit Editörü tuşu)"), true);
                 else Kits.apply(mc, Kits.selected());
             }
         }

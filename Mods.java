@@ -49,6 +49,8 @@ final class Mods {
         g(Setting.bool("menuAnim", "Menü animasyonları", true).grp("GÖRÜNÜM"));
         g(Setting.bool("splash", "Açılış animasyonu", true).grp("GÖRÜNÜM"));
         g(Setting.bool("clickSound", "Tıklama sesi", true).grp("GÖRÜNÜM"));
+        g(Setting.choice("viewmode", "Mod kartı görünümü", 0, "Kart (grid)", "Liste").grp("GÖRÜNÜM"));
+        g(Setting.bool("glass", "Cam efektli HUD (hafif)", false).grp("HUD"));
         g(Setting.num("gscale", "Genel HUD boyutu", 50, 200, 10, 100, "%").grp("HUD"));
         g(Setting.bool("perf", "Performans modu (HUD daha seyrek güncellenir)", false).grp("HUD"));
         g(Setting.bool("snap", "Editörde ızgaraya yapış", true).grp("EDİTÖR"));

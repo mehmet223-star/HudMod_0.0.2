@@ -87,7 +87,7 @@ final class Waypoints {
         }
         ALL.add(w);
         save();
-        if (!death) p.sendMessage(Text.literal("[GDF] Waypoint eklendi: " + w.name + " (" + w.x + " " + w.y + " " + w.z + ")"), false);
+        if (!death) p.sendMessage(Text.literal("[Rift] Waypoint eklendi: " + w.name + " (" + w.x + " " + w.y + " " + w.z + ")"), false);
         return w;
     }
 

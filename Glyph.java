@@ -130,6 +130,24 @@ public final class Glyph {
         m.popMatrix();
     }
 
+    /** Rift logosu: çatlakla ikiye bölünmüş elmas. c1 sağ-üst yarı, c2 sol-alt yarı. */
+    static void logo(DrawContext c, int cx, int cy, int size, int c1, int c2) {
+        double sf = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        int r = Math.max(6, (int) Math.round(size * sf / 2.0));
+        int g = Math.max(1, r / 6);
+        var m = c.getMatrices();
+        m.pushMatrix();
+        m.translate(cx, cy);
+        m.scale((float) (1.0 / sf), (float) (1.0 / sf));
+        for (int y = -r; y <= r; y++) {
+            int hw = r - Math.abs(y);
+            int lEnd = Math.min(hw, y - g), rStart = Math.max(-hw, y + g);
+            if (lEnd >= -hw) c.fill(-hw, y, lEnd + 1, y + 1, c2);
+            if (rStart <= hw) c.fill(rStart, y, hw + 1, y + 1, c1);
+        }
+        m.popMatrix();
+    }
+
     private static void ring(DrawContext c, int r, int th, int col) {
         for (int y = -r; y <= r; y++) {
             int ho = (int) Math.round(Math.sqrt(Math.max(0, r * r - y * y)));

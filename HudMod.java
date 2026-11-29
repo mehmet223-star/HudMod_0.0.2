@@ -21,7 +21,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-/** GDF Client giriş noktası. */
+/** Rift Client giriş noktası. */
 public class HudMod implements ClientModInitializer {
     public static long tick = 1;
     public static long tickNs = System.nanoTime();
@@ -112,7 +112,7 @@ public class HudMod implements ClientModInitializer {
         // Açılış animasyonu: ilk ana menüde bir kez oynar
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof TitleScreen) {
-                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("GDF Client"),
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Rift Client"),
                         b -> client.setScreen(new ModMenuScreen(null))).dimensions(4, 4, 84, 20).build());
                 Promo.load();
                 int py0 = h - 64;
@@ -147,7 +147,7 @@ public class HudMod implements ClientModInitializer {
                     Ui.bold(c, client.textRenderer, "Topluluk", 7, s.height - 76, 0xFF000000 | (Mods.accent() & 0xFFFFFF));
                     Ui.text(c, client.textRenderer, Promo.discord.isEmpty() ? "Link: gdfclient/promo.txt" : Ui.fit(client.textRenderer, Promo.discord, 120), 7, s.height - 44, 0x99FFFFFF, false);
                     Ui.text(c, client.textRenderer, Promo.tiktok.isEmpty() ? "" : Ui.fit(client.textRenderer, Promo.tiktok, 120), 7, s.height - 34, 0x99FFFFFF, false);
-                    String f = "GDF Client";
+                    String f = "Rift Client";
                     Ui.text(c, client.textRenderer, f, s.width - Ui.w(client.textRenderer, f) - 6, s.height - 12, 0x99FFFFFF, false);
                 });
             }
@@ -156,6 +156,16 @@ public class HudMod implements ClientModInitializer {
                         Splash.render(c, client.textRenderer, s.width, s.height));
             }
         });
+    }
+
+    /** Rift menüsündeki Tuşlar sekmesi için {KeyBinding, ad} satırları. */
+    static java.util.List<Object[]> keyRows() {
+        java.util.List<Object[]> r = new java.util.ArrayList<>();
+        Object[][] a = {{openMenu, "Rift menüsünü aç"}, {zoomKey, "Zoom"}, {snapKey, "Snaplook"}, {wpKey, "Waypoint ekle"},
+                {stopKey, "Kronometre başlat/durdur"}, {stopResetKey, "Kronometre sıfırla"}, {noteKey, "Hızlı not"},
+                {focusKey, "Odak Modu"}, {clipKey, "Klip işareti"}, {kitEditKey, "Kit Editörü"}, {kitApplyKey, "Seçili kiti uygula"}};
+        for (Object[] o : a) if (o[0] != null) r.add(o);
+        return r;
     }
 
     private static boolean ours(MinecraftClient mc) {

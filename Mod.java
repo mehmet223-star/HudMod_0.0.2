@@ -161,9 +161,17 @@ public abstract class Mod {
 
         int al = Math.round(sAlpha.value * a);
         if (sBg.on() && al > 3) {
-            Gfx.rrect(c, 0, 0, ww, hh, (al << 24) | 0x0B0D13, true);
-            int ba = Math.min(255, al / 5 + 8);
-            Gfx.border(c, 0, 0, ww, hh, fa((ba << 24) | 0xFFFFFF));
+            boolean glass = Mods.g("glass").on() && !Mods.g("perf").on();
+            if (glass) {
+                int ga = Math.min(255, al * 3 / 4);
+                Gfx.rrect(c, 0, 0, ww, hh, fa((ga << 24) | 0x1B2436), true);
+                Gfx.vgrad(c, 1, 1, ww - 2, Math.max(2, hh / 2), fa(0x30FFFFFF), fa(0x00FFFFFF));
+                Gfx.border(c, 0, 0, ww, hh, fa(0x38FFFFFF));
+            } else {
+                Gfx.rrect(c, 0, 0, ww, hh, (al << 24) | 0x0B0D13, true);
+                int ba = Math.min(255, al / 5 + 8);
+                Gfx.border(c, 0, 0, ww, hh, fa((ba << 24) | 0xFFFFFF));
+            }
         }
         if (sAccent.on()) Gfx.rrect(c, 2, 3, 2, hh - 6, fa(Mods.accent()), false);
         content(c, tr, 4 + (sAccent.on() ? 3 : 0), 4, fa(pick(sColor.value)), sShadow.on());

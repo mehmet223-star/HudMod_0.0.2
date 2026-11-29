@@ -467,7 +467,7 @@ final class ExtraMods {
 
     // ================= Crosshair =================
     static final class CrossMod extends Mod {
-        private final Setting sShape, sSize, sGap, sThick, cCol, sOl, sTgt;
+        private final Setting sShape, sSize, sGap, sThick, cCol, sOl, sTgt, sCust, sR, sG, sB, sAlpha, sDyn;
 
         CrossMod(boolean en) {
             super("crosshair", "Crosshair", Cat.HUD, Items.SPECTRAL_ARROW, false, en);
@@ -479,16 +479,28 @@ final class ExtraMods {
             cCol = Setting.color("col", "Renk", 0);
             sOl = Setting.bool("ol", "Siyah kenar", true);
             sTgt = Setting.bool("tgt", "Oyuncuya bakınca kırmızı yap", false);
-            add(sShape); add(sSize); add(sGap); add(sThick); add(cCol); add(sOl); add(sTgt);
+            sCust = Setting.bool("cust", "Özel renk (RGB) kullan", false);
+            sR = Setting.num("cr", "Kırmızı", 0, 255, 5, 255, "");
+            sG = Setting.num("cg", "Yeşil", 0, 255, 5, 255, "");
+            sB = Setting.num("cb", "Mavi", 0, 255, 5, 255, "");
+            sAlpha = Setting.num("calpha", "Saydamlık", 20, 100, 5, 100, "%");
+            sDyn = Setting.bool("dyn", "Koşarken / havadayken aç", false);
+            add(sShape); add(sSize); add(sGap); add(sThick); add(cCol); add(sCust); add(sR); add(sG); add(sB);
+            add(sAlpha); add(sOl); add(sTgt); add(sDyn);
         }
 
         void draw(DrawContext c, int sw, int sh) {
             int cx = sw / 2, cy = sh / 2, s = sSize.value, g = sGap.value, t = sThick.value;
-            int col = Mods.colorOf(cCol.value, 0xFFFFFFFF);
+            if (sDyn.on()) {
+                var pl = MinecraftClient.getInstance().player;
+                if (pl != null) g += (pl.isSprinting() ? 2 : 0) + (pl.isOnGround() ? 0 : 3);
+            }
+            int col = sCust.on() ? (0xFF000000 | (sR.value << 16) | (sG.value << 8) | sB.value) : Mods.colorOf(cCol.value, 0xFFFFFFFF);
             if (sTgt.on()) {
                 var ct = MinecraftClient.getInstance().crosshairTarget;
                 if (ct != null && ct.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY) col = 0xFFFF5555;
             }
+            int al = Math.round(sAlpha.value * 2.55f);
             int off = t / 2;
             List<int[]> r = new ArrayList<>();
             switch (sShape.value) {
@@ -560,7 +572,8 @@ final class ExtraMods {
                     }
                 }
             }
-            if (sOl.on()) for (int[] q : r) c.fill(q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, 0xFF000000);
+            col = (al << 24) | (col & 0xFFFFFF);
+            if (sOl.on()) for (int[] q : r) c.fill(q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1, al << 24);
             for (int[] q : r) c.fill(q[0], q[1], q[2], q[3], col);
         }
 
@@ -611,7 +624,7 @@ final class ExtraMods {
                 dead = true;
                 if (sAuto.on()) {
                     var w = Waypoints.addHere(mc, null, true);
-                    if (w != null) deathMsg = "[GDF] Ölüm noktası kaydedildi: " + w.x + " " + w.y + " " + w.z;
+                    if (w != null) deathMsg = "[Rift] Ölüm noktası kaydedildi: " + w.x + " " + w.y + " " + w.z;
                 }
             } else if (!d && dead) {
                 dead = false;

@@ -52,14 +52,14 @@ final class Extra8 {
             if (p == null) return;
             if (mc.getCurrentServerEntry() == null && !sSp.on()) return;
             String key = HudMod.openMenu != null ? HudMod.openMenu.getBoundKeyLocalizedText().getString() : "?";
-            p.sendMessage(Text.literal("[GDF Client] ").formatted(Formatting.AQUA)
+            p.sendMessage(Text.literal("[Rift Client] ").formatted(Formatting.AQUA)
                     .append(Text.literal("Hoş geldin! Menüyü açmak için ").formatted(Formatting.WHITE))
                     .append(Text.literal(key).formatted(Formatting.YELLOW))
                     .append(Text.literal(" tuşuna bas.").formatted(Formatting.WHITE)), false);
             if (sTips.on()) {
                 int n = 0;
                 for (Mod m : Mods.ALL) if (m.enabled) n++;
-                p.sendMessage(Text.literal("[GDF Client] ").formatted(Formatting.AQUA)
+                p.sendMessage(Text.literal("[Rift Client] ").formatted(Formatting.AQUA)
                         .append(Text.literal(n + " modül açık. HUD'u menüden düzenleyebilirsin.").formatted(Formatting.GRAY)), false);
             }
         }

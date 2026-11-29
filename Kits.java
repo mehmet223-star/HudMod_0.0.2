@@ -122,7 +122,7 @@ final class Kits {
         running = k.name;
         wait = 0;
         if (total == 0) {
-            mc.player.sendMessage(Text.literal("[GDF] Envanter zaten '" + k.name + "' düzeninde"), true);
+            mc.player.sendMessage(Text.literal("[Rift] Envanter zaten '" + k.name + "' düzeninde"), true);
             return true;
         }
         return true;
@@ -143,6 +143,6 @@ final class Kits {
         mc.interactionManager.clickSlot(0, a, 0, SlotActionType.PICKUP, p);
         mc.interactionManager.clickSlot(0, b, 0, SlotActionType.PICKUP, p);
         mc.interactionManager.clickSlot(0, a, 0, SlotActionType.PICKUP, p);
-        if (queue.isEmpty()) p.sendMessage(Text.literal("[GDF] Kit uygulandı: " + running + " (" + total + " değişiklik)"), true);
+        if (queue.isEmpty()) p.sendMessage(Text.literal("[Rift] Kit uygulandı: " + running + " (" + total + " değişiklik)"), true);
     }
 }

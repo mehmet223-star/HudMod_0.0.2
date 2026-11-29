@@ -85,9 +85,9 @@ final class Extra4 {
     static final String[][] PRESET_SKINS = {
             {"neon", "Neon Mavi"}, {"ninja", "Kırmızı Ninja"}, {"sovalye", "Altın Şövalye"},
             {"golge", "Gece Gölgesi"}, {"buz", "Buz Savaşçısı"}, {"alev", "Alev"},
-            {"orman", "Orman Okçusu"}, {"mace", "Mace Ustası"}, {"gdf", "GDF Takım"}};
+            {"orman", "Orman Okçusu"}, {"mace", "Mace Ustası"}, {"gdf", "Rift Takım"}};
     static final String[][] PRESET_CAPES = {
-            {"gdf", "GDF Mavi"}, {"alev", "Alev"}, {"okyanus", "Okyanus"}, {"gece", "Gece Yıldızları"},
+            {"gdf", "Rift Mavi"}, {"alev", "Alev"}, {"okyanus", "Okyanus"}, {"gece", "Gece Yıldızları"},
             {"altin", "Altın"}, {"gokkusagi", "Gökkuşağı"}, {"buz", "Buz"}, {"zumrut", "Zümrüt"}};
 
     /** Önce hazır olanlar, sonra klasördeki PNG'ler. */
@@ -349,7 +349,7 @@ final class Extra4 {
         }
 
         private static void msg(MinecraftClient mc, String s) {
-            if (mc.player != null) mc.player.sendMessage(Text.literal("[GDF] " + s), true);
+            if (mc.player != null) mc.player.sendMessage(Text.literal("[Rift] " + s), true);
         }
     }
 }

@@ -143,9 +143,10 @@ final class Extra2 {
     // ================= Minimap =================
     /** Kuzey yukarı bakan, yüzey renklerinden çizilen hafif harita. Yarım saniyede bir yenilenir. */
     static final class MinimapMod extends Mod {
-        private final Setting sR, sCell, sPl, sWp, sN;
+        private final Setting sR, sCell, sPl, sWp, sN, sCirc, sBio, sWpN, sXyz, sRef;
         private int[] grid = new int[0];
         private int n, bx, bz;
+        private String bioName = "", xyzStr = "";
 
         MinimapMod(boolean en) {
             super("minimap", "Minimap", Cat.HUD, Items.FILLED_MAP, true, en);
@@ -155,7 +156,12 @@ final class Extra2 {
             sPl = Setting.bool("pl", "Oyuncuları göster", true);
             sWp = Setting.bool("wp", "Waypointleri göster", true);
             sN = Setting.bool("north", "Kuzey (N) işareti", true);
-            add(sR); add(sCell); add(sPl); add(sWp); add(sN);
+            sCirc = Setting.bool("circ", "Yuvarlak harita", false);
+            sBio = Setting.bool("bio", "Biyom adını göster", true);
+            sWpN = Setting.bool("wpn", "Waypoint adı ve mesafesi", true);
+            sXyz = Setting.bool("xyz", "Koordinatı göster", false);
+            sRef = Setting.num("ref", "Yenileme aralığı (büyük = daha az yük)", 4, 40, 2, 10, " tik");
+            add(sR); add(sCell); add(sPl); add(sWp); add(sWpN); add(sN); add(sCirc); add(sBio); add(sXyz); add(sRef);
             cw = 96;
             ch = 96;
         }
@@ -167,7 +173,17 @@ final class Extra2 {
             if (w == null || p == null) { n = 0; cw = ch = 40; return; }
             int r = sR.value, cell = sCell.value;
             n = r * 2;
-            cw = ch = n * cell;
+            interval = sRef.value;
+            int extra = (sBio.on() ? 10 : 0) + (sXyz.on() ? 10 : 0);
+            cw = n * cell;
+            ch = n * cell + extra;
+            if (sBio.on()) {
+                String raw = w.getBiome(p.getBlockPos()).getKey().map(k -> k.getValue().getPath()).orElse("");
+                StringBuilder sb = new StringBuilder();
+                for (String part : raw.split("_")) if (!part.isEmpty()) sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1)).append(' ');
+                bioName = sb.toString().trim();
+            }
+            xyzStr = p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ();
             bx = p.getBlockX();
             bz = p.getBlockZ();
             if (grid.length != n * n) grid = new int[n * n];
@@ -227,12 +243,20 @@ final class Extra2 {
                 return;
             }
             int cell = sCell.value, r = sR.value;
+            boolean circ = sCirc.on();
             for (int j = 0; j < n; j++) {
-                int i = 0;
-                while (i < n) {
+                int lo = 0, hi = n;
+                if (circ) {
+                    double dy = j + 0.5 - n / 2.0;
+                    int hw = (int) Math.sqrt(Math.max(0, (n / 2.0) * (n / 2.0) - dy * dy));
+                    lo = n / 2 - hw;
+                    hi = n / 2 + hw;
+                }
+                int i = lo;
+                while (i < hi) {
                     int col = grid[j * n + i];
                     int k = i + 1;
-                    while (k < n && grid[j * n + k] == col) k++;
+                    while (k < hi && grid[j * n + k] == col) k++;
                     c.fill(x + i * cell, y + j * cell, x + k * cell, y + (j + 1) * cell, fa(col));
                     i = k;
                 }
@@ -244,7 +268,14 @@ final class Extra2 {
             if (sWp.on()) {
                 for (Waypoints.WP wp : Waypoints.list(mc)) {
                     if (!wp.show) continue;
-                    dot(c, x, y, (int) ((wp.x + 0.5 - ox) * cell), (int) ((wp.z + 0.5 - oz) * cell), wp.color, true);
+                    int wpx = (int) ((wp.x + 0.5 - ox) * cell), wpz = (int) ((wp.z + 0.5 - oz) * cell);
+                    dot(c, x, y, wpx, wpz, wp.color, true);
+                    if (sWpN.on() && wpx > 2 && wpz > 2 && wpx < n * cell - 2 && wpz < n * cell - 2) {
+                        double ddx = wp.x + 0.5 - p.getX(), ddz = wp.z + 0.5 - p.getZ();
+                        String lab = Ui.fit(tr, wp.name, 40) + " " + (int) Math.sqrt(ddx * ddx + ddz * ddz) + "m";
+                        int lx = Math.min(wpx + 4, n * cell - Ui.w(tr, lab) - 1);
+                        Ui.text(c, tr, lab, x + Math.max(1, lx), y + wpz - 4, fa(0xFFFFFFFF), true);
+                    }
                 }
             }
             if (sPl.on()) {
@@ -255,6 +286,9 @@ final class Extra2 {
             }
             dot(c, x, y, (int) ((p.getX() - ox) * cell), (int) ((p.getZ() - oz) * cell), 0xFFFFFFFF, true);
             if (sN.on()) Ui.text(c, tr, "N", x + cw / 2 - 2, y + 1, fa(0xFFFFFFFF), true);
+            int ty = y + n * cell + 2;
+            if (sBio.on() && !bioName.isEmpty()) { Ui.text(c, tr, Ui.fit(tr, bioName, cw), x, ty, fa(0xFFE9EBF0), true); ty += 10; }
+            if (sXyz.on()) Ui.text(c, tr, xyzStr, x, ty, fa(0xFF9AA3B5), true);
         }
     }
 

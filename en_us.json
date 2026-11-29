@@ -1,5 +1,5 @@
 {
-  "key.hudmod.editor": "Open GDF Menu",
+  "key.hudmod.editor": "Open Rift Menu",
   "key.hudmod.zoom": "Zoom",
   "key.hudmod.snaplook": "Snaplook (look behind)",
   "key.hudmod.waypoint": "Add Waypoint",
@@ -10,5 +10,5 @@
   "key.hudmod.kitedit": "Kit Editor",
   "key.hudmod.kitapply": "Apply Selected Kit",
   "key.hudmod.clip": "Clip Marker",
-  "key.category.hudmod.main": "GDF Client"
+  "key.category.hudmod.main": "Rift Client"
 }
