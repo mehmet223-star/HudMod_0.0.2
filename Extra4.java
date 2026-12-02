@@ -237,7 +237,7 @@ final class Extra4 {
     }
 
     /** NativeImageBackedTexture kurucusu sürümler arasında değiştiği için hepsi denenir. */
-    private static Object makeTexture(NativeImage img) throws Exception {
+    static Object makeTexture(NativeImage img) throws Exception {
         Class<?> k = net.minecraft.client.texture.NativeImageBackedTexture.class;
         for (Constructor<?> c : k.getDeclaredConstructors()) {
             Class<?>[] t = c.getParameterTypes();

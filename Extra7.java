@@ -43,6 +43,7 @@ final class Extra7 {
 
     static void overlay(DrawContext c, MinecraftClient mc, int sw, int sh) {
         if (outline != null && outline.active) outline.render(c, mc, sw, sh);
+        Extra11.overlay(c, mc, sw, sh);
     }
 
     static final class OutlineMod extends Mod {

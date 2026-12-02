@@ -79,6 +79,7 @@ final class Extra9 {
     static void onAttack(Entity e) {
         lastCombat = System.currentTimeMillis();
         if (clipMod != null && clipMod.active) clipMod.attacked(e);
+        Extra11.onAttack(e);
     }
 
     // ---------- Durum ----------

@@ -15,6 +15,12 @@ final class Theme {
             {0xFFFF6BB5, 0xF2160F14, 0xFF0E080D, 0xFF201520, 0xFF2C1E2B, 0xFF402A3D, 0xFF332131}, // Pembe
             {0xFFC8CCD6, 0xF2121212, 0xFF0A0A0A, 0xFF1A1A1A, 0xFF242424, 0xFF303030, 0xFF262626}, // Gümüş
             {0xFFE0323C, 0xF20D0F12, 0xFF090A0D, 0xFF14161B, 0xFF1B1E24, 0xFF23262D, 0xFF1D2027}, // Feather
+            {0xFF4DF0C0, 0xF20A1411, 0xFF06100C, 0xFF10201A, 0xFF172B24, 0xFF1F3A30, 0xFF1A3028}, // Aurora
+            {0xFFFF7A59, 0xF2150E0D, 0xFF0E0807, 0xFF1F1412, 0xFF2B1C18, 0xFF3C2822, 0xFF301F1B}, // Gün Batımı
+            {0xFFB9A2FF, 0xF2100E18, 0xFF0A0810, 0xFF181526, 0xFF211D35, 0xFF2D2847, 0xFF262140}, // Lavanta
+            {0xFFFFFFFF, 0xF2000000, 0xFF000000, 0xFF0E0E0E, 0xFF171717, 0xFF262626, 0xFF1C1C1C}, // Mono
+            {0xFFE2FF3D, 0xF20C0E08, 0xFF080A05, 0xFF14170E, 0xFF1D2114, 0xFF2B3019, 0xFF222616}, // Siber
+            {0xFF5B7CFF, 0xF2090B14, 0xFF05070D, 0xFF0F1322, 0xFF161C30, 0xFF20284A, 0xFF192040}, // Gece Mavisi
     };
 
     /** 0 = özel (vurgu rengi ayarı), 1.. = hazır tema. */
@@ -32,4 +38,7 @@ final class Theme {
     static int cardHov() { return cur()[4]; }
     static int line() { return cur()[5]; }
     static int btn() { return cur()[6]; }
+
+    /** HUD kutularının zemin rengi (RGB). Hazır tema seçiliyse temanın koyu tonu. */
+    static int hudBg() { return idx() > 0 ? (cur()[2] & 0xFFFFFF) : 0x0B0D13; }
 }

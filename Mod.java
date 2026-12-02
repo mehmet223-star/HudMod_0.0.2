@@ -168,7 +168,7 @@ public abstract class Mod {
                 Gfx.vgrad(c, 1, 1, ww - 2, Math.max(2, hh / 2), fa(0x30FFFFFF), fa(0x00FFFFFF));
                 Gfx.border(c, 0, 0, ww, hh, fa(0x38FFFFFF));
             } else {
-                Gfx.rrect(c, 0, 0, ww, hh, (al << 24) | 0x0B0D13, true);
+                Gfx.rrect(c, 0, 0, ww, hh, (al << 24) | Theme.hudBg(), true);
                 int ba = Math.min(255, al / 5 + 8);
                 Gfx.border(c, 0, 0, ww, hh, fa((ba << 24) | 0xFFFFFF));
             }

@@ -20,8 +20,8 @@ import java.util.Map;
 public class ModMenuScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, GREEN = 0xFF2BAA5F, RED = 0xFFC4244A;
     private static final String[] CHIPS = {"Hepsi", "Yeni", "HUD", "PvP", "Utility"};
-    private static final String[] TABS_L = {"Modlar", "Waypoints", "Sunucular", "Ayarlar"};
-    private static final String[] TABS_S = {"Modlar", "WP", "SRV", "Ayar"};
+    private static final String[] TABS_L = {"Modlar", "Waypoints", "Sunucular", "Galeri", "Ayarlar"};
+    private static final String[] TABS_S = {"Modlar", "WP", "SRV", "Galeri", "Ayar"};
     private static final String[] SET_CHIPS = {"Hepsi", "Görünüm", "HUD", "Editör", "Profil", "Tuşlar"};
     private static final int SH_H = 14, SI_H = 16;
     private static final int HEAD = 6, NAV = 26, GAP = 6, ROW = 20, WROW = 26;
@@ -110,6 +110,7 @@ public class ModMenuScreen extends Screen {
     private boolean grid() { return opt == null && tab == 0; }
     private boolean wpView() { return opt == null && tab == 1; }
     private boolean srvView() { return opt == null && tab == 2; }
+    private boolean gallView() { return opt == null && tab == 3; }
     private String[] tabs() { return pw >= 430 ? TABS_L : TABS_S; }
 
     private void layout() {
@@ -172,6 +173,7 @@ public class ModMenuScreen extends Screen {
         if (grid()) total = ((list().size() + cols - 1) / cols) * (ch + GAP);
         else if (wpView()) total = Waypoints.list(client).size() * WROW + 4;
         else if (srvView()) total = Servers.ALL.size() * WROW + 4;
+        else if (gallView()) total = Gallery.totalHeight(gw);
         else total = rowCount() * ROW + 4;
         return Math.max(0, total - gh);
     }
@@ -334,6 +336,7 @@ public class ModMenuScreen extends Screen {
         if (grid()) renderGrid(c, mx, my);
         else if (wpView()) renderWaypoints(c, mx, my);
         else if (srvView()) renderServers(c, mx, my);
+        else if (gallView()) Gallery.render(c, textRenderer, gx, gy - 24, gw, gh + 24, scroll, mx, my, acc());
         else renderRows(c, mx, my);
 
         if (System.currentTimeMillis() < flashUntil) {
@@ -343,6 +346,7 @@ public class ModMenuScreen extends Screen {
         }
         renderEdit(c, mx, my);
         m.popMatrix();
+        Gallery.renderViewer(c, textRenderer, width, height, mx, my, acc());
     }
 
     /** Yan panel satırları: {tür, ad}. tür: 0 başlık, 1 hazır profil, 2 kendi profilim, 3 boş ipucu. */
@@ -707,6 +711,7 @@ public class ModMenuScreen extends Screen {
         double mx = click.x(), my = click.y();
         int b = click.button();
         layout();
+        if (Gallery.viewerOpen()) return Gallery.clickViewer(mx, my, width, height);
         if (editKind != 0) return editClick(click, doubled);
         boolean onSearch = grid() && gw >= 340 && Gfx.in(mx, my, gx + gw - 122, py + HEAD + 4, 92, 14);
         if (search != null) {
@@ -801,6 +806,12 @@ public class ModMenuScreen extends Screen {
                 }
                 dragScroll = true;
             }
+            return true;
+        }
+
+        if (gallView()) {
+            if (Gallery.click(mx, my, gx, gy - 24, gw, gh + 24, scroll)) return true;
+            dragScroll = true;
             return true;
         }
 
@@ -903,6 +914,10 @@ public class ModMenuScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
+        if (Gallery.viewerOpen()) {
+            if (input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) Gallery.closeViewer();
+            return true;
+        }
         if (rebinding != null) {
             int k = input.key();
             if (k == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {

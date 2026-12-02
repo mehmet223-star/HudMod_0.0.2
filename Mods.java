@@ -42,7 +42,7 @@ final class Mods {
 
     static {
         g(Setting.color("accent", "Vurgu rengi", 6).grp("GÖRÜNÜM"));
-        g(Setting.choice("theme", "Menü teması", 9, "Özel (vurgu rengi)", "Gece", "Mor", "Kırmızı", "Yeşil", "Turuncu", "Okyanus", "Pembe", "Gümüş", "Feather").grp("GÖRÜNÜM"));
+        g(Setting.choice("theme", "Menü teması", 9, "Özel (vurgu rengi)", "Gece", "Mor", "Kırmızı", "Yeşil", "Turuncu", "Okyanus", "Pembe", "Gümüş", "Feather", "Aurora", "Gün Batımı", "Lavanta", "Mono", "Siber", "Gece Mavisi").grp("GÖRÜNÜM"));
         g(Setting.bool("font", "Özel yazı tipi", true).grp("GÖRÜNÜM"));
         g(Setting.choice("fontsel", "Yazı tipi seçimi", 0, "Poppins", "Carlito (yumuşak)", "Liberation (Arial)", "DejaVu (geniş)", "DejaVu Mono (kod)", "Caladea (serifli)").grp("GÖRÜNÜM"));
         g(Setting.num("menuDim", "Menü arka plan karartma", 0, 100, 5, 70, "%").grp("GÖRÜNÜM"));
@@ -209,6 +209,7 @@ final class Mods {
         Extra8.init();
         Extra9.init();
         Extra10.init();
+        Extra11.init();
         describe();
     }
 
