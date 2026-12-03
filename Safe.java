@@ -88,6 +88,6 @@ final class Safe {
         MinecraftClient mc = MinecraftClient.getInstance();
         float v = vol();
         if (v <= 0.01f || mc == null) return;
-        mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch, v));
+        mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), pitch, v));
     }
 }
