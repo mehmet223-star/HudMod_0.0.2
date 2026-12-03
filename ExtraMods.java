@@ -472,7 +472,7 @@ final class ExtraMods {
         CrossMod(boolean en) {
             super("crosshair", "Crosshair", Cat.HUD, Items.SPECTRAL_ARROW, false, en);
             sShape = Setting.choice("shape", "Şekil", 0, "Artı", "Nokta", "Kare", "Çarpı", "Daire",
-                    "Artı + Nokta", "T Şekli", "Elmas", "Köşeler", "Hedef", "Ok (^)", "Yatay Çizgi", "Yıldız");
+                    "Artı + Nokta", "T Şekli", "Elmas", "Köşeler", "Hedef", "Ok (^)", "Yatay Çizgi", "Yıldız", "Çift Halka", "Üçgen", "Dört Nokta", "Parantez");
             sSize = Setting.num("size", "Boyut", 1, 20, 1, 5, " px");
             sGap = Setting.num("gap", "Boşluk", 0, 12, 1, 2, " px");
             sThick = Setting.num("thick", "Kalınlık", 1, 4, 1, 1, " px");
@@ -561,6 +561,35 @@ final class ExtraMods {
                     }
                 }
                 case 11 -> plus(r, cx, cy, off, t, g, s, true, false);
+                case 13 -> { ring(r, cx, cy, g + s, t); ring(r, cx, cy, Math.max(1, (g + s) / 2), t); }
+                case 14 -> {
+                    int h = g + s;
+                    for (int i = 0; i <= h * 2; i++) {
+                        r.add(new int[]{cx - h + i, cy + h, cx - h + i + 1, cy + h + t});
+                    }
+                    for (int i = 0; i <= h * 2; i++) {
+                        int xx = cx - h + i / 2;
+                        r.add(new int[]{xx, cy + h - i, xx + t, cy + h - i + t});
+                        r.add(new int[]{cx + h - i / 2, cy + h - i, cx + h - i / 2 + t, cy + h - i + t});
+                    }
+                }
+                case 15 -> {
+                    int h = g + s;
+                    int d = Math.max(2, t + 1);
+                    r.add(new int[]{cx - h, cy - d / 2, cx - h + d, cy - d / 2 + d});
+                    r.add(new int[]{cx + h - d, cy - d / 2, cx + h, cy - d / 2 + d});
+                    r.add(new int[]{cx - d / 2, cy - h, cx - d / 2 + d, cy - h + d});
+                    r.add(new int[]{cx - d / 2, cy + h - d, cx - d / 2 + d, cy + h});
+                }
+                case 16 -> {
+                    int h = g + s, sv = Math.max(2, s / 2);
+                    r.add(new int[]{cx - h, cy - h, cx - h + t, cy + h});
+                    r.add(new int[]{cx + h - t, cy - h, cx + h, cy + h});
+                    r.add(new int[]{cx - h, cy - h, cx - h + sv, cy - h + t});
+                    r.add(new int[]{cx - h, cy + h - t, cx - h + sv, cy + h});
+                    r.add(new int[]{cx + h - sv, cy - h, cx + h, cy - h + t});
+                    r.add(new int[]{cx + h - sv, cy + h - t, cx + h, cy + h});
+                }
                 default -> {
                     plus(r, cx, cy, off, t, g, s, true, true);
                     for (int i = 0; i < Math.max(2, s / 2); i++) {

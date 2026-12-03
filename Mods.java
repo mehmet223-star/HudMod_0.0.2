@@ -49,10 +49,13 @@ final class Mods {
         g(Setting.bool("menuAnim", "Menü animasyonları", true).grp("GÖRÜNÜM"));
         g(Setting.bool("splash", "Açılış animasyonu", true).grp("GÖRÜNÜM"));
         g(Setting.bool("clickSound", "Tıklama sesi", true).grp("GÖRÜNÜM"));
+        g(Setting.num("soundVol", "Arayüz ses seviyesi", 0, 100, 10, 40, "%").grp("GÖRÜNÜM"));
+        g(Setting.choice("menubg", "Ana ekran teması", 0, MenuBg.NAMES).grp("GÖRÜNÜM"));
         g(Setting.choice("viewmode", "Mod kartı görünümü", 0, "Kart (grid)", "Liste").grp("GÖRÜNÜM"));
         g(Setting.bool("glass", "Cam efektli HUD (hafif)", false).grp("HUD"));
         g(Setting.num("gscale", "Genel HUD boyutu", 50, 200, 10, 100, "%").grp("HUD"));
         g(Setting.bool("perf", "Performans modu (HUD daha seyrek güncellenir)", false).grp("HUD"));
+        g(Setting.bool("safe", "Güvenli Mod (riskli modülleri kapat)", false).grp("PROFİL"));
         g(Setting.bool("snap", "Editörde ızgaraya yapış", true).grp("EDİTÖR"));
         g(Setting.num("grid", "Izgara boyutu", 1, 20, 1, 4, " px").grp("EDİTÖR"));
         g(Setting.bool("guides", "Hizalama çizgileri", true).grp("EDİTÖR"));
@@ -102,6 +105,7 @@ final class Mods {
 
     static void tick(MinecraftClient mc) {
         if (mc.player != null && mc.player.hurtTime > 0) combo = 0;
+        Safe.tick();
         ExtraMods.tick(mc);
         Extra3.tick(mc);
     }

@@ -26,7 +26,7 @@ public class ModMenuScreen extends Screen {
     private static final int SH_H = 14, SI_H = 16;
     private static final int HEAD = 6, NAV = 26, GAP = 6, ROW = 20, WROW = 26;
 
-    private float open = 0.1f, scroll, scrollT;
+    private float open = 0.1f, scroll, scrollT, tabFade = 1f;
     private int tab, filter;
     private Mod opt, hoverMod;
     private Setting dragSet;
@@ -98,8 +98,7 @@ public class ModMenuScreen extends Screen {
     private int dimColor() { return Math.round(Mods.g("menuDim").value * 2.55f) << 24; }
 
     private void click() {
-        if (!Mods.g("clickSound").on()) return;
-        client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+        Safe.click();
     }
 
     private void toast(String s) {
@@ -150,6 +149,12 @@ public class ModMenuScreen extends Screen {
         if (opt != null) {
             r.add(null);
             r.addAll(opt.settings);
+            return r;
+        }
+        String q = search == null ? "" : search.getText().trim().toLowerCase();
+        if (!q.isEmpty()) {
+            for (Setting st : Mods.GLOBAL) if (st.label.toLowerCase().contains(q) || (st.group != null && st.group.toLowerCase().contains(q))) r.add(st);
+            for (Object[] kr : HudMod.keyRows()) if (((String) kr[1]).toLowerCase().contains(q)) r.add(kr);
             return r;
         }
         String[] groups = {"GÖRÜNÜM", "HUD", "EDİTÖR", "PROFİL", "TUŞLAR"};
@@ -333,11 +338,15 @@ public class ModMenuScreen extends Screen {
         Ui.center(c, textRenderer, "X", px + pw - 13, ny + 8, ca(RED), false);
 
         renderSidebar(c, mx, my);
+        tabFade = an ? Anim.to(tabFade, 1f, 16f) : 1f;
+        m.pushMatrix();
+        m.translate(0f, (1f - tabFade) * 8f);
         if (grid()) renderGrid(c, mx, my);
         else if (wpView()) renderWaypoints(c, mx, my);
         else if (srvView()) renderServers(c, mx, my);
         else if (gallView()) Gallery.render(c, textRenderer, gx, gy - 24, gw, gh + 24, scroll, mx, my, acc());
         else renderRows(c, mx, my);
+        m.popMatrix();
 
         if (System.currentTimeMillis() < flashUntil) {
             int w = Ui.w(textRenderer, flash) + 14;
@@ -631,6 +640,12 @@ public class ModMenuScreen extends Screen {
             btn(c, gx + gw - 62, py + HEAD + 4, 62, 14, "SIFIRLA", Theme.btn(), mx, my);
         } else {
             drawChips(c, SET_CHIPS, setChip);
+            if (search != null && gw >= 400) {
+                search.setX(gx + gw - 122);
+                search.setY(py + HEAD + 4);
+                search.render(c, mx, my, 0f);
+                if (search.getText().isEmpty() && !search.isFocused()) Ui.text(c, textRenderer, "Ayar ara...", gx + gw - 118, py + HEAD + 7, ca(DIM), false);
+            }
         }
         List<Object> rows = rows();
         int n = rows.size(), ctlR = gx + gw - 14;
@@ -713,7 +728,7 @@ public class ModMenuScreen extends Screen {
         layout();
         if (Gallery.viewerOpen()) return Gallery.clickViewer(mx, my, width, height);
         if (editKind != 0) return editClick(click, doubled);
-        boolean onSearch = grid() && gw >= 340 && Gfx.in(mx, my, gx + gw - 122, py + HEAD + 4, 92, 14);
+        boolean onSearch = ((grid() && gw >= 340) || (opt == null && tab == 4 && gw >= 400)) && Gfx.in(mx, my, gx + gw - 122, py + HEAD + 4, 92, 14);
         if (search != null) {
             if (onSearch) {
                 search.mouseClicked(click, doubled);
@@ -733,7 +748,9 @@ public class ModMenuScreen extends Screen {
                 click();
                 opt = null;
                 tab = i;
+                tabFade = 0f;
                 scroll = scrollT = 0;
+                if (search != null) search.setText("");
                 return true;
             }
             tx += w + 4;
@@ -802,7 +819,7 @@ public class ModMenuScreen extends Screen {
                         scroll = scrollT = 0;
                         return true;
                     }
-                    if (Gfx.in(mx, my, tr[0], tr[1], tr[2], tr[3])) { click(); l.get(i).toggle(); return true; }
+                    if (Gfx.in(mx, my, tr[0], tr[1], tr[2], tr[3])) { l.get(i).toggle(); Safe.toggle(l.get(i).enabled); return true; }
                 }
                 dragScroll = true;
             }
@@ -880,7 +897,7 @@ public class ModMenuScreen extends Screen {
             List<Object> rows = rows();
             if (i >= 0 && i < rows.size()) {
                 Object o = rows.get(i);
-                if (o == null) { click(); opt.toggle(); return true; }
+                if (o == null) { opt.toggle(); Safe.toggle(opt.enabled); return true; }
                 if (o instanceof Object[] kr) { click(); rebinding = (KeyBinding) kr[0]; return true; }
                 if (o instanceof String str) {
                     if (str.equals("@copy")) {

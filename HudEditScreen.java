@@ -11,6 +11,7 @@ public class HudEditScreen extends Screen {
 
     private Mod drag, pop;
     private double grabX, grabY;
+    private float fade;
     private int curX, curY, guideX = -1, guideY = -1, popX, popY;
 
     public HudEditScreen() {
@@ -51,7 +52,8 @@ public class HudEditScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         Anim.frame();
-        c.fill(0, 0, width, height, 0x80000000);
+        fade = Anim.to(fade, 1f, 14f);
+        c.fill(0, 0, width, height, ((int) (0x80 * fade) << 24));
         c.fill(width / 2, 0, width / 2 + 1, height, 0x22FFFFFF);
         c.fill(0, height / 2, width, height / 2 + 1, 0x22FFFFFF);
 
@@ -66,6 +68,12 @@ public class HudEditScreen extends Screen {
         }
 
         if (drag != null) {
+            String pos = curX + ", " + curY;
+            int pw2 = Ui.w(textRenderer, pos) + 8;
+            int rx = Math.max(2, Math.min(width - pw2 - 2, curX)), ry = curY + drag.sh() + 3;
+            if (ry + 12 > height) ry = curY - 14;
+            Gfx.rrect(c, rx, ry, pw2, 12, 0xF0101018, true);
+            Ui.text(c, textRenderer, pos, rx + 4, ry + 2, 0xFFFFFF55, false);
             if (guideX >= 0) c.fill(guideX, 0, guideX + 1, height, 0xAAFF55FF);
             if (guideY >= 0) c.fill(0, guideY, width, guideY + 1, 0xAAFF55FF);
         }
@@ -90,7 +98,7 @@ public class HudEditScreen extends Screen {
             small(c, popX + 68, popY + 23, 58, 12, "KAPAT", mx, my);
         }
 
-        Ui.center(c, textRenderer, "Sürükle: taşı  |  Sağ tık: boyut ve ayarlar  |  Tekerlek: boyut  |  ESC: menü",
+        Ui.center(c, textRenderer, "Sürükle: taşı  |  Ok tuşları: 1 px (Shift 8)  |  Sağ tık: ayarlar  |  Tekerlek: boyut  |  ESC: menü",
                 width / 2, 6, 0xFFFFFFFF, true);
 
         int bw = 70, bx = width / 2 - bw / 2, by = height - 22;
@@ -171,6 +179,24 @@ public class HudEditScreen extends Screen {
         curX = Math.max(0, Math.min(width - w, nx));
         curY = Math.max(0, Math.min(height - h, ny));
         return true;
+    }
+
+    /** Ok tuşları: seçili (sağ tık) ya da üstündeki HUD parçasını 1 px oynatır; Shift = 8 px. */
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
+        Mod m = pop != null ? pop : drag != null ? drag : hit(client.mouse.getX() * width / (double) client.getWindow().getWidth(),
+                client.mouse.getY() * height / (double) client.getWindow().getHeight());
+        int k = input.key();
+        int dx = k == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? -1 : k == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? 1 : 0;
+        int dy = k == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? -1 : k == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1 : 0;
+        if (m != null && (dx != 0 || dy != 0)) {
+            int st = (input.modifiers() & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? 8 : 1;
+            int nx = Math.max(0, Math.min(width - m.sw(), m.px(width) + dx * st));
+            int ny = Math.max(0, Math.min(height - m.sh(), m.py(height) + dy * st));
+            m.setPos(nx, ny, width, height);
+            return true;
+        }
+        return super.keyPressed(input);
     }
 
     @Override

@@ -131,13 +131,15 @@ public class HudMod implements ClientModInitializer {
                 Screens.getButtons(screen).add(pb[1]);
                 Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Skin & Pelerin"),
                         b -> client.setScreen(new SkinScreen(screen))).dimensions(4, 28, 84, 20).build());
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Menü Temaları"),
+                        b -> client.setScreen(new MenuThemeScreen(screen))).dimensions(4, 52, 84, 20).build());
             }
             if (screen instanceof TitleScreen) {
                 ScreenEvents.beforeRender(screen).register((s, c, mx, my, d) -> {
                     int acc = Mods.accent();
                     c.fillGradient(0, 0, s.width, 70, 0x88000000, 0x00000000);
-                    Gfx.rrect(c, 1, 1, 90, 50, 0xCC0B0D13, true);
-                    Gfx.border(c, 1, 1, 90, 50, 0x22FFFFFF);
+                    Gfx.rrect(c, 1, 1, 90, 74, 0xCC0B0D13, true);
+                    Gfx.border(c, 1, 1, 90, 74, 0x22FFFFFF);
                     c.fill(5, 1, 87, 2, 0xFF000000 | (acc & 0xFFFFFF));
                     Gfx.rrect(c, 1, s.height - 80, 130, 62, 0xCC0B0D13, true);
                     Gfx.border(c, 1, s.height - 80, 130, 62, 0x22FFFFFF);

@@ -12,7 +12,8 @@
     "ParticleManagerMixin",
     "ChatHudMixin",
     "PlayerListHudMixin",
-    "GameRendererBlurMixin"
+    "GameRendererBlurMixin",
+    "ScreenBgMixin"
   ],
   "injectors": {
     "defaultRequire": 0
