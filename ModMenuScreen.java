@@ -302,6 +302,7 @@ public class ModMenuScreen extends Screen {
         layout();
         scroll = an ? Anim.to(scroll, scrollT, 18f) : scrollT;
 
+        MenuBg.own(c, width, height);
         c.fill(0, 0, width, height, ca(dimColor()));
         var m = c.getMatrices();
         m.pushMatrix();

@@ -76,7 +76,7 @@ public class SkinScreen extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         layout();
         var m = mod();
-        c.fill(0, 0, width, height, 0xB0000000);
+        c.fill(0, 0, width, height, MenuBg.own(c, width, height) ? 0x70000000 : 0xB0000000);
         Gfx.rrect(c, px - 1, py - 1, pw + 2, ph + 3, 0x30000000, true);
         Gfx.rrect(c, px, py, pw, ph, 0xFF000000 | Theme.panel(), true);
         Gfx.border(c, px, py, pw, ph, 0xFF000000 | Theme.line());

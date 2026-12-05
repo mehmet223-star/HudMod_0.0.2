@@ -13,7 +13,7 @@ public final class MenuBg {
     private MenuBg() {}
 
     static final String[] IDS = {"", "sakura", "aurora", "nether", "end", "okyanus", "kis", "col", "siber"};
-    static final String[] NAMES = {"Varsayılan", "Sakura Günbatımı", "Kuzey Işıkları", "Nether", "End", "Okyanus Şafağı", "Kış Ormanı", "Çöl Akşamı", "Siber Gece"};
+    static final String[] NAMES = {"Varsayılan", "Sakura Günbatımı", "Mor Gece", "Nether", "End", "Okyanus Şafağı", "Kış Ormanı", "Çöl Akşamı", "Siber Gece"};
 
     private static final Identifier[] TEX = new Identifier[IDS.length];
     private static final boolean[] FAIL = new boolean[IDS.length];
@@ -89,5 +89,21 @@ public final class MenuBg {
     public static boolean title(DrawContext c, int w, int h) {
         int i = index();
         return i > 0 && full(c, i, w, h);
+    }
+
+    /** Dünyadaki olmayan (ana menü, tekli/çoklu oyuncu, ayarlar...) her ekran için. */
+    public static boolean menu(DrawContext c, int w, int h, boolean title) {
+        if (MinecraftClient.getInstance().world != null && !title) return false;
+        Setting a = Mods.g("menubgall");
+        if (!title && (a == null || !a.on())) return false;
+        if (!title(c, w, h)) return false;
+        if (!title) c.fill(0, 0, w, h, 0x55000000);
+        return true;
+    }
+
+    /** Rift'in kendi ekranları (menü, skin, kit...) için; oyun içinde de arka planı çizer. */
+    static boolean own(DrawContext c, int w, int h) {
+        Setting a = Mods.g("menubgall");
+        return a != null && a.on() && title(c, w, h);
     }
 }

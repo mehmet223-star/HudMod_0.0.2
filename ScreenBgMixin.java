@@ -15,12 +15,12 @@ public class ScreenBgMixin {
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true, require = 0)
     private void hudmod$bg(DrawContext c, int mx, int my, float delta, CallbackInfo ci) {
         Screen s = (Screen) (Object) this;
-        if (s instanceof TitleScreen && MenuBg.title(c, s.width, s.height)) ci.cancel();
+        if (MenuBg.menu(c, s.width, s.height, s instanceof TitleScreen)) ci.cancel();
     }
 
     @Inject(method = "renderPanoramaBackground", at = @At("HEAD"), cancellable = true, require = 0)
     private void hudmod$pano(DrawContext c, float delta, CallbackInfo ci) {
         Screen s = (Screen) (Object) this;
-        if (s instanceof TitleScreen && MenuBg.title(c, s.width, s.height)) ci.cancel();
+        if (MenuBg.menu(c, s.width, s.height, s instanceof TitleScreen)) ci.cancel();
     }
 }
