@@ -136,6 +136,7 @@ public class HudMod implements ClientModInitializer {
             }
             if (screen instanceof TitleScreen) {
                 ScreenEvents.beforeRender(screen).register((s, c, mx, my, d) -> {
+                    if (MenuBg.index() > 0) return;
                     int acc = Mods.accent();
                     c.fillGradient(0, 0, s.width, 70, 0x88000000, 0x00000000);
                     Gfx.rrect(c, 1, 1, 90, 74, 0xCC0B0D13, true);

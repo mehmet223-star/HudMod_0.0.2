@@ -78,7 +78,16 @@ public final class MenuBg {
         float mx = w * 0.03f, my = h * 0.03f;
         boolean mv = Mods.g("menubgmove") == null || Mods.g("menubgmove").on();
         float dx = mv ? (float) Math.sin(t / 9000.0) * mx : 0f, dy = mv ? (float) Math.cos(t / 11000.0) * my * 0.6f : 0f;
-        cover(c, i, 0, 0, w, h, 1.07f, dx, dy);
+        if (mv) {
+            var mc = MinecraftClient.getInstance();
+            double nx = mc.mouse.getX() / Math.max(1.0, mc.getWindow().getWidth()) - 0.5;
+            double ny = mc.mouse.getY() / Math.max(1.0, mc.getWindow().getHeight()) - 0.5;
+            dx -= (float) nx * w * 0.035f;
+            dy -= (float) ny * h * 0.025f;
+        }
+        cover(c, i, 0, 0, w, h, 1.12f, dx, dy);
+        Setting pp = Mods.g("menupart");
+        if (pp == null || pp.on()) particles(c, i, w, h, t);
         c.fillGradient(0, 0, w, h / 3, 0x66000000, 0x00000000);
         c.fillGradient(0, h * 2 / 3, w, h, 0x00000000, 0x77000000);
         Setting dm = Mods.g("menubgdim");
@@ -128,13 +137,117 @@ public final class MenuBg {
     }
 
     /** Dünyadaki olmayan (ana menü, tekli/çoklu oyuncu, ayarlar...) her ekran için. */
-    public static boolean menu(DrawContext c, int w, int h, boolean title) {
+    public static boolean menu(DrawContext c, net.minecraft.client.gui.screen.Screen s, boolean title) {
+        int w = s.width, h = s.height;
         if (MinecraftClient.getInstance().world != null && !title) return false;
         Setting a = Mods.g("menubgall");
         if (!title && (a == null || !a.on())) return false;
         if (!title(c, w, h)) return false;
         if (!title) c.fill(0, 0, w, h, 0x55000000);
+        else titlePanels(c, s);
         return true;
+    }
+
+    static boolean glass() {
+        Setting a = Mods.g("menubgall");
+        return index() > 0 && a != null && a.on();
+    }
+
+    private static void glassPanel(DrawContext c, int x, int y, int w, int h, int acc) {
+        Gfx.rrect(c, x, y, w, h, 0x70080A10, true);
+        Gfx.vgrad(c, x + 1, y + 1, w - 2, Math.max(2, h / 3), 0x1CFFFFFF, 0x00FFFFFF);
+        Gfx.border(c, x, y, w, h, 0x30FFFFFF);
+        c.fill(x + 4, y, x + w - 4, y + 1, 0xFF000000 | acc);
+    }
+
+    /** Ana ekranda bağlı paneller: cam efektli, arka plan temasının üstünde. */
+    private static void titlePanels(DrawContext c, net.minecraft.client.gui.screen.Screen s) {
+        int acc = Mods.accent() & 0xFFFFFF, w = s.width, h = s.height;
+        c.fillGradient(0, 0, w, 70, 0x88000000, 0x00000000);
+        glassPanel(c, 1, 1, 90, 74, acc);
+        glassPanel(c, 1, h - 80, 130, 62, acc);
+        int x0 = Integer.MAX_VALUE, y0 = x0, x1 = -1, y1 = -1;
+        for (var e : s.children()) {
+            if (e instanceof net.minecraft.client.gui.widget.ClickableWidget cw && cw.getX() >= 100 && cw.getY() > 40) {
+                x0 = Math.min(x0, cw.getX()); y0 = Math.min(y0, cw.getY());
+                x1 = Math.max(x1, cw.getX() + cw.getWidth()); y1 = Math.max(y1, cw.getY() + cw.getHeight());
+            }
+        }
+        if (x1 > x0) glassPanel(c, x0 - 12, y0 - 12, x1 - x0 + 24, y1 - y0 + 24, acc);
+    }
+
+    // ---------- parçacıklar ----------
+    private static float hash(int k, int s) {
+        double v = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453;
+        return (float) (v - Math.floor(v));
+    }
+
+    private static float wrap(float v, float l) { return ((v % l) + l) % l; }
+
+    /** Temaya göre: yaprak, ateş böceği, kıvılcım, yıldız tozu, kar, kum... Durum tutmaz, zamandan hesaplanır. */
+    private static void particles(DrawContext c, int theme, int w, int h, long tm) {
+        float t = tm / 1000f;
+        int n = 48;
+        for (int k = 0; k < n; k++) {
+            float r1 = hash(k, 1), r2 = hash(k, 2), r3 = hash(k, 3);
+            float x, y, a = 0.85f;
+            int sz = 1 + (r1 > 0.72f ? 1 : 0);
+            int col;
+            boolean glow = false;
+            switch (theme) {
+                case 1 -> { // sakura yaprağı
+                    y = wrap(r3 * h + t * (14 + 22 * r1), h + 20) - 10;
+                    x = wrap(r2 * w + t * (10 + 10 * r1) + (float) Math.sin(t * 0.9 + r1 * 6.28) * 18, w);
+                    sz = 2 + (r1 > 0.6f ? 1 : 0);
+                    col = r2 > 0.5f ? 0xFFB8D0 : 0xFF8FB8;
+                }
+                case 2 -> { // ateş böceği
+                    y = wrap(r3 * h - t * (3 + 5 * r1), h);
+                    x = wrap(r2 * w + (float) Math.sin(t * 0.4 + r3 * 6.28) * 24, w);
+                    a = 0.35f + 0.65f * (0.5f + 0.5f * (float) Math.sin(t * (1.2 + r1) + r2 * 6.28));
+                    col = r1 > 0.5f ? 0xFFE98A : 0xB48CFF; glow = true;
+                }
+                case 3 -> { // nether kıvılcımı
+                    y = wrap(r3 * h - t * (20 + 36 * r1), h + 20) - 10;
+                    x = wrap(r2 * w + (float) Math.sin(t * 1.4 + r1 * 6.28) * 12, w);
+                    a = 0.5f + 0.5f * (float) Math.sin(t * 6 + r2 * 20);
+                    col = r1 > 0.5f ? 0xFFB040 : 0xFF6A1A; glow = true;
+                }
+                case 4 -> { // end yıldız tozu
+                    y = wrap(r3 * h - t * (2 + 5 * r1), h);
+                    x = wrap(r2 * w + t * (2 + 3 * r1), w);
+                    a = 0.2f + 0.8f * (0.5f + 0.5f * (float) Math.sin(t * (0.8 + r1 * 1.6) + r2 * 6.28));
+                    col = r1 > 0.5f ? 0xE0B0FF : 0xFFFFFF;
+                }
+                case 5 -> { // okyanus ışıltısı
+                    y = h * (0.52f + 0.48f * r3);
+                    x = wrap(r2 * w + t * (1 + 2 * r1), w);
+                    a = Math.max(0f, (float) Math.sin(t * (0.9 + r1) + r2 * 6.28)) * 0.9f;
+                    col = 0xFFFFFF;
+                }
+                case 6 -> { // kar
+                    y = wrap(r3 * h + t * (16 + 26 * r1), h + 20) - 10;
+                    x = wrap(r2 * w + (float) Math.sin(t * 0.8 + r1 * 6.28) * 14, w);
+                    sz = 1 + (r1 > 0.55f ? 1 : 0) + (r1 > 0.9f ? 1 : 0);
+                    col = 0xFFFFFF;
+                }
+                case 7 -> { // kum tozu
+                    y = wrap(r3 * h + (float) Math.sin(t * 0.5 + r2 * 6.28) * 10 + t * 2, h);
+                    x = wrap(r2 * w + t * (30 + 40 * r1), w);
+                    a = 0.35f + 0.3f * r1;
+                    col = 0xFFD9A0;
+                }
+                default -> { // siber neon
+                    y = wrap(r3 * h - t * (12 + 24 * r1), h + 20) - 10;
+                    x = wrap(r2 * w + (float) Math.sin(t * 0.7 + r1 * 6.28) * 10, w);
+                    a = 0.4f + 0.6f * (0.5f + 0.5f * (float) Math.sin(t * 2.2 + r2 * 6.28));
+                    col = r1 > 0.5f ? 0xFF4FD8 : 0x4FF0FF; glow = true;
+                }
+            }
+            int xi = (int) x, yi = (int) y, al = Math.max(0, Math.min(255, (int) (a * 255)));
+            if (glow) c.fill(xi - 1, yi - 1, xi + sz + 1, yi + sz + 1, ((al / 5) << 24) | col);
+            c.fill(xi, yi, xi + sz, yi + sz, (al << 24) | col);
+        }
     }
 
     /** Rift'in kendi ekranları (menü, skin, kit...) için; oyun içinde de arka planı çizer. */

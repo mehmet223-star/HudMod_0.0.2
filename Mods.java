@@ -54,6 +54,7 @@ final class Mods {
         g(Setting.bool("menubgall", "Tema tüm menülerde (Rift dahil)", true).grp("GÖRÜNÜM"));
         g(Setting.choice("hudstyle", "HUD stili", 0, "Yuvarlak", "Köşeli", "Çerçeveli", "Alt çizgi").grp("HUD"));
         g(Setting.num("menubgdim", "Menü teması karartma", 0, 70, 5, 10, "%").grp("GÖRÜNÜM"));
+        g(Setting.bool("menupart", "Menü parçacıkları (yaprak, kar, kıvılcım...)", true).grp("GÖRÜNÜM"));
         g(Setting.bool("menubgmove", "Menü teması yavaş hareket", true).grp("GÖRÜNÜM"));
         g(Setting.bool("titleinfo", "Ana ekranda saat ve ipucu", true).grp("GÖRÜNÜM"));
         g(Setting.choice("viewmode", "Mod kartı görünümü", 0, "Kart (grid)", "Liste").grp("GÖRÜNÜM"));

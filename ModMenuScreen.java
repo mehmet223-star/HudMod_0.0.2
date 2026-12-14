@@ -97,6 +97,10 @@ public class ModMenuScreen extends Screen {
 
     private boolean anim() { return Mods.g("menuAnim").on(); }
 
+    private static int gl(int argb, int a) {
+        return MenuBg.glass() ? (Math.min(argb >>> 24, a) << 24) | (argb & 0xFFFFFF) : argb;
+    }
+
     private int dimColor() { return Math.round(Mods.g("menuDim").value * 2.55f) << 24; }
 
     private void click() {
@@ -311,8 +315,22 @@ public class ModMenuScreen extends Screen {
         m.translate(0f, (1f - open) * 12f);
         // ---- panel (sekmelerin altında, ayrı kutu) ----
         Gfx.rrect(c, px - 2, py - 1, pw + 4, ph + 5, ca(0x30000000), true);
-        Gfx.rrect(c, px, py, pw, ph, ca(Theme.panel()), true);
+        Gfx.rrect(c, px, py, pw, ph, ca(gl(Theme.panel(), 0xB0)), true);
         Gfx.border(c, px, py, pw, ph, ca(Theme.line()));
+        if (MenuBg.glass()) {
+            long tt = System.currentTimeMillis();
+            float pulse = 0.5f + 0.5f * (float) Math.sin(tt / 900.0);
+            int ga = (int) (46 + 34 * pulse);
+            for (int g = 1; g <= 3; g++) Gfx.border(c, px - g, py - g, pw + 2 * g, ph + 2 * g, ca(wa(acc(), ga / g)));
+            Gfx.vgrad(c, px + 1, py + 1, pw - 2, Math.max(2, ph / 4), ca(0x18FFFFFF), ca(0x00FFFFFF));
+            int sx = px - 60 + Math.round(((tt % 5000) / 5000f) * (pw + 120));
+            for (int k = 0; k < 60; k++) {
+                int xx = sx + k;
+                if (xx < px || xx >= px + pw) continue;
+                int al = (int) (170 * (1f - Math.abs(k - 30) / 30f));
+                c.fill(xx, py, xx + 1, py + 1, ca(wa(0xFFFFFF, al)));
+            }
+        }
 
         // ---- üst sekme satırı ----
         Glyph.logo(c, px + 12, ny + 12, 13, ca(acc()), ca(0xFFFFFFFF));
@@ -499,7 +517,7 @@ public class ModMenuScreen extends Screen {
             boolean on = md.enabled;
             int cbg = Anim.mix(Theme.card(), Theme.cardHov(), md.hover);
             if (listView) {
-                Gfx.rrect(c, x, y, cardW, ch, ca(cbg), true);
+                Gfx.rrect(c, x, y, cardW, ch, ca(gl(cbg, 0xA0)), true);
                 Gfx.border(c, x, y, cardW, ch, ca(Anim.mix(Anim.mix(Theme.line(), accent, md.hover * 0.35f), accent, en * 0.55f)));
                 int lt = Anim.mix(Theme.btn(), Anim.mix(Theme.panel(), accent, 0.30f), en);
                 Gfx.rrect(c, x + 6, y + 4, 22, 22, ca(lt), true);
@@ -518,7 +536,7 @@ public class ModMenuScreen extends Screen {
                 Gfx.rrect(c, lsx + 2 + Math.round(en * 14), lsy + 2, 8, 8, ca(onCol(Anim.mix(0xFF2A2F3C, accent, en))), true);
                 continue;
             }
-            Gfx.rrect(c, x, y, cardW, ch, ca(cbg), true);
+            Gfx.rrect(c, x, y, cardW, ch, ca(gl(cbg, 0xA0)), true);
             Gfx.border(c, x, y, cardW, ch, ca(Anim.mix(Anim.mix(Theme.line(), accent, md.hover * 0.35f), accent, en * 0.55f)));
             if (en > 0.02f) c.fill(x + 8, y + 1, x + cardW - 8, y + 2, ca(wa(accent, (int) (en * 200))));
 
