@@ -27,6 +27,8 @@ public class ModMenuScreen extends Screen {
     private static final int HEAD = 6, NAV = 26, GAP = 6, ROW = 20, WROW = 26;
 
     private float open = 0.1f, scroll, scrollT, tabFade = 1f;
+    private float ulX = -1, ulW, ulTX, ulTW;
+    private long enterAt = System.currentTimeMillis();
     private int tab, filter;
     private Mod opt, hoverMod;
     private Setting dragSet;
@@ -330,9 +332,12 @@ public class ModMenuScreen extends Screen {
             boolean hov = Gfx.in(mx, my, tx, ny + 3, w, 18);
             if (hov && !sel) Gfx.rrect(c, tx, ny + 3, w, 18, ca(0x14FFFFFF), true);
             Ui.center(c, textRenderer, tabs()[i], tx + w / 2, ny + 8, ca(sel ? TEXT : hov ? 0xFFB8BECC : DIM), false);
-            if (sel) Gfx.rrect(c, tx + 5, ny + 19, w - 10, 2, ca(acc()), true);
+            if (sel) { ulTX = tx + 5; ulTW = w - 10; }
             tx += w + 4;
         }
+        if (ulX < 0 || !an) { ulX = ulTX; ulW = ulTW; }
+        else { ulX = Anim.to(ulX, ulTX, 16f); ulW = Anim.to(ulW, ulTW, 16f); }
+        Gfx.rrect(c, Math.round(ulX), ny + 19, Math.max(2, Math.round(ulW)), 2, ca(acc()), true);
         boolean xh = Gfx.in(mx, my, px + pw - 22, ny + 3, 18, 18);
         if (xh) Gfx.rrect(c, px + pw - 22, ny + 3, 18, 18, ca(wa(RED, 0x66)), true);
         Gfx.border(c, px + pw - 22, ny + 3, 18, 18, ca(RED));
@@ -481,6 +486,10 @@ public class ModMenuScreen extends Screen {
         for (int i = 0; i < l.size(); i++) {
             Mod md = l.get(i);
             int x = gx + (i % cols) * (cardW + GAP), y = gy + (i / cols) * (ch + GAP) - Math.round(scroll);
+            if (anim()) {
+                float st = Math.min(1f, Math.max(0f, (System.currentTimeMillis() - enterAt) / 240f - ((i % cols) + (i / cols)) * 0.10f));
+                y += Math.round((1f - st * st) * 12f);
+            }
             if (y + ch < gy || y > gy + gh) continue;
             boolean hov = Gfx.in(mx, my, x, y, cardW, ch) && my >= gy && my <= gy + gh;
             if (hov) hoverMod = md;
@@ -750,6 +759,7 @@ public class ModMenuScreen extends Screen {
                 opt = null;
                 tab = i;
                 tabFade = 0f;
+                enterAt = System.currentTimeMillis();
                 scroll = scrollT = 0;
                 if (search != null) search.setText("");
                 return true;

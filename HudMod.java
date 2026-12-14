@@ -149,6 +149,7 @@ public class HudMod implements ClientModInitializer {
                     Ui.bold(c, client.textRenderer, "Topluluk", 7, s.height - 76, 0xFF000000 | (Mods.accent() & 0xFFFFFF));
                     Ui.text(c, client.textRenderer, Promo.discord.isEmpty() ? "Link: gdfclient/promo.txt" : Ui.fit(client.textRenderer, Promo.discord, 120), 7, s.height - 44, 0x99FFFFFF, false);
                     Ui.text(c, client.textRenderer, Promo.tiktok.isEmpty() ? "" : Ui.fit(client.textRenderer, Promo.tiktok, 120), 7, s.height - 34, 0x99FFFFFF, false);
+                    MenuBg.titleExtras(c, client.textRenderer, s.width, s.height);
                     String f = "Rift Client";
                     Ui.text(c, client.textRenderer, f, s.width - Ui.w(client.textRenderer, f) - 6, s.height - 12, 0x99FFFFFF, false);
                 });

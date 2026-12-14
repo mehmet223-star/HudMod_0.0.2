@@ -76,13 +76,49 @@ public final class MenuBg {
         if (!load(i)) return false;
         long t = System.currentTimeMillis();
         float mx = w * 0.03f, my = h * 0.03f;
-        float dx = (float) Math.sin(t / 9000.0) * mx, dy = (float) Math.cos(t / 11000.0) * my * 0.6f;
+        boolean mv = Mods.g("menubgmove") == null || Mods.g("menubgmove").on();
+        float dx = mv ? (float) Math.sin(t / 9000.0) * mx : 0f, dy = mv ? (float) Math.cos(t / 11000.0) * my * 0.6f : 0f;
         cover(c, i, 0, 0, w, h, 1.07f, dx, dy);
         c.fillGradient(0, 0, w, h / 3, 0x66000000, 0x00000000);
         c.fillGradient(0, h * 2 / 3, w, h, 0x00000000, 0x77000000);
+        Setting dm = Mods.g("menubgdim");
+        if (dm != null && dm.value > 0) c.fill(0, 0, w, h, ((dm.value * 255 / 100) << 24));
         float f = 1f - Math.min(1f, (t - changeAt) / 350f);
         if (f > 0.01f) c.fill(0, 0, w, h, ((int) (f * 200) << 24));
         return true;
+    }
+
+    private static final String[] TIPS = {
+        "İpucu: Rift menüsünde kartın sağ üstündeki kalp ile favori modül seç",
+        "İpucu: Ayarlar → Profil'den Güvenli Mod ile riskli modülleri kapat",
+        "İpucu: HUD düzenleyicide ok tuşları parçayı 1 piksel oynatır",
+        "İpucu: F7 ile Odak Modu, F8 ile klip işareti",
+        "İpucu: U ile Kit Editörü, J ile seçili kiti uygula",
+        "İpucu: Galeri sekmesinde ekran görüntülerini görüp silebilirsin",
+        "İpucu: Menü Temaları'ndan ana ekran arka planını değiştir",
+        "İpucu: Ayarlar'da arama kutusuyla istediğin ayarı hızlıca bul"};
+    private static final java.time.format.DateTimeFormatter TF = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+    private static final java.time.format.DateTimeFormatter DF = java.time.format.DateTimeFormatter.ofPattern("d MMMM, EEEE", java.util.Locale.forLanguageTag("tr"));
+
+    /** Ana ekran: sağ üstte saat ve tarih, altta dönen ipucu. */
+    static void titleExtras(DrawContext c, net.minecraft.client.font.TextRenderer tr, int w, int h) {
+        Setting s = Mods.g("titleinfo");
+        if (s == null || !s.on()) return;
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        String tm = now.format(TF), dt = now.format(DF);
+        var m = c.getMatrices();
+        int tw = Math.round(Ui.swBold(tr, tm) * 2f);
+        m.pushMatrix();
+        m.translate(w - tw - 8, 8f);
+        m.scale(2f, 2f);
+        Ui.bold(c, tr, tm, 0, 0, 0xFFFFFFFF);
+        m.popMatrix();
+        Ui.text(c, tr, dt, w - Ui.w(tr, dt) - 8, 28, 0xCCFFFFFF, true);
+        long t = System.currentTimeMillis();
+        String tip = TIPS[(int) ((t / 8000) % TIPS.length)];
+        float ph = (t % 8000) / 8000f;
+        int a = (int) (255 * Math.min(1f, Math.min(ph * 8f, (1f - ph) * 8f)) * 0.8f);
+        if (a > 8) Ui.center(c, tr, tip, w / 2, h - 18, (a << 24) | 0xFFFFFF, true);
     }
 
     /** Ana ekran mixin'i çağırır: arka planı biz çizdiysek true. */

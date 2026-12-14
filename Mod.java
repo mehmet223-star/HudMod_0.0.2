@@ -160,20 +160,25 @@ public abstract class Mod {
         m.scale(s, s);
 
         int al = Math.round(sAlpha.value * a);
-        if (sBg.on() && al > 3) {
+        int hs = Mods.g("hudstyle").value;
+        if (sBg.on() && al > 3 && hs != 3) {
             boolean glass = Mods.g("glass").on() && !Mods.g("perf").on();
             if (glass) {
                 int ga = Math.min(255, al * 3 / 4);
-                Gfx.rrect(c, 0, 0, ww, hh, fa((ga << 24) | 0x1B2436), true);
+                Gfx.rrect(c, 0, 0, ww, hh, fa((ga << 24) | 0x1B2436), hs != 1);
                 Gfx.vgrad(c, 1, 1, ww - 2, Math.max(2, hh / 2), fa(0x30FFFFFF), fa(0x00FFFFFF));
                 Gfx.border(c, 0, 0, ww, hh, fa(0x38FFFFFF));
             } else {
-                Gfx.rrect(c, 0, 0, ww, hh, (al << 24) | Theme.hudBg(), true);
+                Gfx.rrect(c, 0, 0, ww, hh, (al << 24) | Theme.hudBg(), hs != 1);
                 int ba = Math.min(255, al / 5 + 8);
-                Gfx.border(c, 0, 0, ww, hh, fa((ba << 24) | 0xFFFFFF));
+                Gfx.border(c, 0, 0, ww, hh, hs == 2 ? fa(0xB0000000 | (Mods.accent() & 0xFFFFFF)) : fa((ba << 24) | 0xFFFFFF));
             }
         }
-        if (sAccent.on()) Gfx.rrect(c, 2, 3, 2, hh - 6, fa(Mods.accent()), false);
+        if (sBg.on() && al > 3 && hs == 3) {
+            Gfx.vgrad(c, 0, Math.max(0, hh - 12), ww, 12, fa(0x00000000), fa(((al / 3) << 24)));
+            Gfx.rrect(c, 0, hh - 1, ww, 1, fa(0xD0000000 | (Mods.accent() & 0xFFFFFF)), false);
+        }
+        if (sAccent.on() && hs != 3) Gfx.rrect(c, 2, 3, 2, hh - 6, fa(Mods.accent()), false);
         content(c, tr, 4 + (sAccent.on() ? 3 : 0), 4, fa(pick(sColor.value)), sShadow.on());
         m.popMatrix();
     }
