@@ -18,6 +18,9 @@ public final class MenuBg {
     private static final Identifier[] TEX = new Identifier[IDS.length];
     private static final boolean[] FAIL = new boolean[IDS.length];
     private static final int[] TW = new int[IDS.length], TH = new int[IDS.length];
+    private static final Identifier[] BTEX = new Identifier[IDS.length];
+    private static final int[] BW = new int[IDS.length], BH = new int[IDS.length];
+    private static float lastS, lastOx, lastOy;
     private static int lastIdx = -1;
     private static long changeAt;
 
@@ -38,6 +41,14 @@ public final class MenuBg {
             NativeImage img = NativeImage.read(in);
             TW[i] = img.getWidth();
             TH[i] = img.getHeight();
+            try {
+                NativeImage bl = blurred(img, i);
+                Identifier bid = Identifier.of("hudmod", "menubg/" + IDS[i] + "_blur");
+                MinecraftClient.getInstance().getTextureManager().registerTexture(bid, (net.minecraft.client.texture.AbstractTexture) Extra4.makeTexture(bl));
+                BTEX[i] = bid;
+            } catch (Throwable ignored) {
+                BTEX[i] = null;
+            }
             Identifier id = Identifier.of("hudmod", "menubg/" + IDS[i]);
             MinecraftClient.getInstance().getTextureManager().registerTexture(id, (net.minecraft.client.texture.AbstractTexture) Extra4.makeTexture(img));
             TEX[i] = id;
@@ -48,11 +59,85 @@ public final class MenuBg {
         }
     }
 
+    /** Cam (buzlu) efekti için küçültülmüş ve bulanıklaştırılmış kopya (bir kez, yüklerken). */
+    private static NativeImage blurred(NativeImage src, int i) {
+        int sw = src.getWidth(), sh = src.getHeight();
+        int bw = 320, bh = Math.max(1, Math.round(320f * sh / sw));
+        BW[i] = bw;
+        BH[i] = bh;
+        float[][] ch = new float[3][bw * bh];
+        for (int y = 0; y < bh; y++) {
+            for (int x = 0; x < bw; x++) {
+                float r = 0, g = 0, b = 0;
+                for (int sy = 0; sy < 3; sy++) {
+                    for (int sx = 0; sx < 3; sx++) {
+                        int px = Math.min(sw - 1, (int) ((x + (sx + 0.5f) / 3f) * sw / bw));
+                        int py = Math.min(sh - 1, (int) ((y + (sy + 0.5f) / 3f) * sh / bh));
+                        int p = src.getColorArgb(px, py);
+                        r += (p >> 16) & 255; g += (p >> 8) & 255; b += p & 255;
+                    }
+                }
+                int k = y * bw + x;
+                ch[0][k] = r / 9f; ch[1][k] = g / 9f; ch[2][k] = b / 9f;
+            }
+        }
+        for (int c = 0; c < 3; c++) {
+            for (int pass = 0; pass < 3; pass++) {
+                boxBlur(ch[c], bw, bh, 6, true);
+                boxBlur(ch[c], bw, bh, 6, false);
+            }
+        }
+        NativeImage out = new NativeImage(bw, bh, true);
+        for (int y = 0; y < bh; y++) {
+            for (int x = 0; x < bw; x++) {
+                int k = y * bw + x;
+                int r = Math.min(255, (int) ch[0][k]), g = Math.min(255, (int) ch[1][k]), b = Math.min(255, (int) ch[2][k]);
+                out.setColorArgb(x, y, 0xFF000000 | (r << 16) | (g << 8) | b);
+            }
+        }
+        return out;
+    }
+
+    private static void boxBlur(float[] a, int w, int h, int r, boolean horiz) {
+        int n = horiz ? w : h, lines = horiz ? h : w;
+        float[] tmp = new float[n];
+        for (int l = 0; l < lines; l++) {
+            float sum = 0;
+            for (int i = -r; i <= r; i++) sum += a[idx(horiz, l, Math.max(0, Math.min(n - 1, i)), w)];
+            for (int i = 0; i < n; i++) {
+                tmp[i] = sum / (2 * r + 1);
+                sum += a[idx(horiz, l, Math.min(n - 1, i + r + 1), w)] - a[idx(horiz, l, Math.max(0, i - r), w)];
+            }
+            for (int i = 0; i < n; i++) a[idx(horiz, l, i, w)] = tmp[i];
+        }
+    }
+
+    private static int idx(boolean horiz, int line, int pos, int w) {
+        return horiz ? line * w + pos : pos * w + line;
+    }
+
+    /** Buzlu cam: arka plan temasının bulanık halini verilen alana çizer. Tema yoksa false. */
+    static boolean frost(DrawContext c, int x, int y, int w, int h) {
+        int i = lastIdx;
+        if (i <= 0 || BTEX[i] == null || lastS <= 0f) return false;
+        float sb = lastS * TW[i] / (float) BW[i];
+        c.enableScissor(x, y, x + w, y + h);
+        var m = c.getMatrices();
+        m.pushMatrix();
+        m.translate(lastOx, lastOy);
+        m.scale(sb, sb);
+        c.drawTexture(RenderPipelines.GUI_TEXTURED, BTEX[i], 0, 0, 0f, 0f, BW[i], BH[i], BW[i], BH[i]);
+        m.popMatrix();
+        c.disableScissor();
+        return true;
+    }
+
     /** Verilen dikdörtgeni kırparak (cover) doldurur. zoom > 1 ve kaydırma ile hafif hareket verir. */
-    private static void cover(DrawContext c, int i, int x, int y, int w, int h, float zoom, float dx, float dy) {
+    private static void cover(DrawContext c, int i, int x, int y, int w, int h, float zoom, float dx, float dy, boolean rec) {
         int tw = TW[i], th = TH[i];
         float s = Math.max(w / (float) tw, h / (float) th) * zoom;
         float ox = x + (w - tw * s) / 2f + dx, oy = y + (h - th * s) / 2f + dy;
+        if (rec) { lastS = s; lastOx = ox; lastOy = oy; }
         c.enableScissor(x, y, x + w, y + h);
         var m = c.getMatrices();
         m.pushMatrix();
@@ -66,7 +151,7 @@ public final class MenuBg {
     /** Küçük önizleme (seçim ekranı). Yüklenemezse false. */
     static boolean thumb(DrawContext c, int i, int x, int y, int w, int h) {
         if (!load(i)) return false;
-        cover(c, i, x, y, w, h, 1f, 0f, 0f);
+        cover(c, i, x, y, w, h, 1f, 0f, 0f, false);
         return true;
     }
 
@@ -85,7 +170,7 @@ public final class MenuBg {
             dx -= (float) nx * w * 0.035f;
             dy -= (float) ny * h * 0.025f;
         }
-        cover(c, i, 0, 0, w, h, 1.12f, dx, dy);
+        cover(c, i, 0, 0, w, h, 1.12f, dx, dy, true);
         Setting pp = Mods.g("menupart");
         if (pp == null || pp.on()) particles(c, i, w, h, t);
         c.fillGradient(0, 0, w, h / 3, 0x66000000, 0x00000000);
@@ -116,18 +201,18 @@ public final class MenuBg {
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         String tm = now.format(TF), dt = now.format(DF);
         var m = c.getMatrices();
-        int tw = Math.round(Ui.swBold(tr, tm) * 2f);
+        int tw = Ui.w(tr, tm) * 2;
         m.pushMatrix();
-        m.translate(w - tw - 8, 8f);
+        m.translate(w - tw - 10, 10f);
         m.scale(2f, 2f);
-        Ui.bold(c, tr, tm, 0, 0, 0xFFFFFFFF);
+        Ui.text(c, tr, tm, 0, 0, 0xFFFFFFFF, true);
         m.popMatrix();
-        Ui.text(c, tr, dt, w - Ui.w(tr, dt) - 8, 28, 0xCCFFFFFF, true);
+        Ui.text(c, tr, dt, w - Ui.w(tr, dt) - 10, 32, 0xCCFFFFFF, true);
         long t = System.currentTimeMillis();
         String tip = TIPS[(int) ((t / 8000) % TIPS.length)];
         float ph = (t % 8000) / 8000f;
         int a = (int) (255 * Math.min(1f, Math.min(ph * 8f, (1f - ph) * 8f)) * 0.8f);
-        if (a > 8) Ui.center(c, tr, tip, w / 2, h - 18, (a << 24) | 0xFFFFFF, true);
+        if (a > 8) Ui.center(c, tr, tip, w / 2, h - 36, (a << 24) | 0xFFFFFF, true);
     }
 
     /** Ana ekran mixin'i çağırır: arka planı biz çizdiysek true. */
@@ -154,26 +239,27 @@ public final class MenuBg {
     }
 
     private static void glassPanel(DrawContext c, int x, int y, int w, int h, int acc) {
-        Gfx.rrect(c, x, y, w, h, 0x70080A10, true);
-        Gfx.vgrad(c, x + 1, y + 1, w - 2, Math.max(2, h / 3), 0x1CFFFFFF, 0x00FFFFFF);
-        Gfx.border(c, x, y, w, h, 0x30FFFFFF);
-        c.fill(x + 4, y, x + w - 4, y + 1, 0xFF000000 | acc);
+        frost(c, x, y, w, h);
+        c.fill(x, y, x + w, y + h, 0x70080A12);
+        Gfx.vgrad(c, x, y, w, Math.max(2, h / 2), 0x1AFFFFFF, 0x00FFFFFF);
+        Gfx.border(c, x, y, w, h, 0x38FFFFFF);
+        c.fill(x, y, x + w, y + 2, 0xFF000000 | acc);
     }
 
-    /** Ana ekranda bağlı paneller: cam efektli, arka plan temasının üstünde. */
+    /** Ana ekranda bağlı paneller. Orta panel yalnızca ana menü düğmelerine göre ölçülür. */
     private static void titlePanels(DrawContext c, net.minecraft.client.gui.screen.Screen s) {
         int acc = Mods.accent() & 0xFFFFFF, w = s.width, h = s.height;
-        c.fillGradient(0, 0, w, 70, 0x88000000, 0x00000000);
-        glassPanel(c, 1, 1, 90, 74, acc);
-        glassPanel(c, 1, h - 80, 130, 62, acc);
+        glassPanel(c, 4, 2, 88, 74, acc);
+        glassPanel(c, 4, h - 80, 128, 62, acc);
         int x0 = Integer.MAX_VALUE, y0 = x0, x1 = -1, y1 = -1;
         for (var e : s.children()) {
-            if (e instanceof net.minecraft.client.gui.widget.ClickableWidget cw && cw.getX() >= 100 && cw.getY() > 40) {
+            if (e instanceof net.minecraft.client.gui.widget.ClickableWidget cw
+                    && cw.getX() >= 100 && cw.getY() > h / 5 && cw.getY() + cw.getHeight() < h - 30 && cw.getWidth() >= 20) {
                 x0 = Math.min(x0, cw.getX()); y0 = Math.min(y0, cw.getY());
                 x1 = Math.max(x1, cw.getX() + cw.getWidth()); y1 = Math.max(y1, cw.getY() + cw.getHeight());
             }
         }
-        if (x1 > x0) glassPanel(c, x0 - 12, y0 - 12, x1 - x0 + 24, y1 - y0 + 24, acc);
+        if (x1 > x0 && y1 > y0) glassPanel(c, x0 - 10, y0 - 10, x1 - x0 + 20, y1 - y0 + 20, acc);
     }
 
     // ---------- parçacıklar ----------

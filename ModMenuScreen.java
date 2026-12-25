@@ -310,25 +310,29 @@ public class ModMenuScreen extends Screen {
 
         MenuBg.own(c, width, height);
         c.fill(0, 0, width, height, ca(dimColor()));
+        if (MenuBg.glass()) MenuBg.frost(c, px, py, pw, ph);
         var m = c.getMatrices();
         m.pushMatrix();
         m.translate(0f, (1f - open) * 12f);
         // ---- panel (sekmelerin altında, ayrı kutu) ----
         Gfx.rrect(c, px - 2, py - 1, pw + 4, ph + 5, ca(0x30000000), true);
-        Gfx.rrect(c, px, py, pw, ph, ca(gl(Theme.panel(), 0xB0)), true);
+        Gfx.rrect(c, px, py, pw, ph, ca(gl(Theme.panel(), 0x9C)), true);
         Gfx.border(c, px, py, pw, ph, ca(Theme.line()));
         if (MenuBg.glass()) {
             long tt = System.currentTimeMillis();
-            float pulse = 0.5f + 0.5f * (float) Math.sin(tt / 900.0);
-            int ga = (int) (46 + 34 * pulse);
-            for (int g = 1; g <= 3; g++) Gfx.border(c, px - g, py - g, pw + 2 * g, ph + 2 * g, ca(wa(acc(), ga / g)));
-            Gfx.vgrad(c, px + 1, py + 1, pw - 2, Math.max(2, ph / 4), ca(0x18FFFFFF), ca(0x00FFFFFF));
-            int sx = px - 60 + Math.round(((tt % 5000) / 5000f) * (pw + 120));
-            for (int k = 0; k < 60; k++) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(tt / 1100.0);
+            for (int g = 1; g <= 6; g++) {
+                float f = 1f - g / 7f;
+                Gfx.border(c, px - g, py - g, pw + 2 * g, ph + 2 * g, ca(wa(acc(), (int) ((60 + 50 * pulse) * f * f))));
+            }
+            Gfx.vgrad(c, px + 1, py + 1, pw - 2, Math.max(2, ph / 3), ca(0x1CFFFFFF), ca(0x00FFFFFF));
+            c.fill(px, py, px + pw, py + 2, ca(wa(acc(), 0xF0)));
+            int sx = px - 60 + Math.round(((tt % 6000) / 6000f) * (pw + 120));
+            for (int k = 0; k < 120; k++) {
                 int xx = sx + k;
                 if (xx < px || xx >= px + pw) continue;
-                int al = (int) (170 * (1f - Math.abs(k - 30) / 30f));
-                c.fill(xx, py, xx + 1, py + 1, ca(wa(0xFFFFFF, al)));
+                int al = (int) (40 * (1f - Math.abs(k - 60) / 60f));
+                c.fill(xx, py + 2, xx + 1, py + HEAD + NAV - 2, ca(wa(0xFFFFFF, al)));
             }
         }
 
@@ -407,7 +411,7 @@ public class ModMenuScreen extends Screen {
 
     private void renderSidebar(DrawContext c, int mx, int my) {
         int sx = px + 6, sy = py + HEAD, shh = ph - HEAD - 6;
-        Gfx.rrect(c, sx, sy, side, shh, ca(Theme.side()), true);
+        Gfx.rrect(c, sx, sy, side, shh, ca(gl(Theme.side(), 0x88)), true);
         int top = sy + 4, bot = sy + shh - 46;
         int smax = sideMax(bot - top);
         sideScroll = Math.max(0, Math.min(smax, sideScroll));
