@@ -4,21 +4,43 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-/** Ana menüdeki Skin ekranı: skin ve pelerin listesi, ön/arka önizleme. Sadece kendi ekranında uygulanır. */
+/** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
-    private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, ROWH = 14, HEAD = 36, FOOT = 30;
+    private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 64, GAP = 6;
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Favoriler"};
+    private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
+
+    /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin; idx 0 = "kapalı". */
+    private record Row(int type, int idx, Extra4.Entry e, String label) {}
 
     private final Screen parent;
-    private int px, py, pw, ph, listW, scrollS, scrollC;
-    private BufferedImage skinImg, capeImg;
-    private String note = "";
+    private TextFieldWidget search;
+    private int px, py, pw, ph, sideW, prevW, gx, gy, gw, gh;
+    private int cat, filter, scroll, focusType, focusIdx;
+    private boolean sortAz;
+    private String note = "", sig = "";
+    private final List<Row> rows = new ArrayList<>();
+    private static final Set<String> favs = new HashSet<>();
+    private static boolean favsLoaded;
+    /** Küçük resim önbelleği: en fazla 80 kayıt. */
+    private final Map<String, BufferedImage> cache = new LinkedHashMap<>(96, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 80; }
+    };
 
     public SkinScreen(Screen parent) {
         super(Text.literal("Skin"));
@@ -30,36 +52,95 @@ public class SkinScreen extends Screen {
     @Override
     protected void init() {
         var m = mod();
+        loadFavs();
+        search = new TextFieldWidget(textRenderer, 0, 0, 92, 14, Text.literal(""));
+        search.setMaxLength(16);
+        addDrawableChild(search);
         if (m == null) return;
         m.rescan();
-        loadPreview();
+        focusType = 0;
+        focusIdx = m.sSkin.value;
+        sig = "";
     }
 
-    private void layout() {
-        pw = Math.min(width - 16, 440);
-        ph = Math.min(height - 16, 270);
-        px = (width - pw) / 2;
-        py = (height - ph) / 2;
-        listW = Math.max(80, (pw - 24) / 3);
+    // ---------- favoriler ----------
+    private static Path favFile() { return Extra4.dir("").resolve("favs.txt"); }
+
+    private static void loadFavs() {
+        if (favsLoaded) return;
+        favsLoaded = true;
+        try {
+            Path p = favFile();
+            if (Files.exists(p)) for (String l : Files.readAllLines(p)) if (!l.isBlank()) favs.add(l.trim());
+        } catch (Throwable ignored) {}
     }
 
-    private BufferedImage read(Extra4.Entry e) {
-        try { return ImageIO.read(new ByteArrayInputStream(e.bytes())); } catch (Throwable t) { return null; }
+    private static void saveFavs() {
+        try {
+            Files.createDirectories(favFile().getParent());
+            Files.write(favFile(), new ArrayList<>(favs));
+        } catch (Throwable ignored) {}
     }
 
-    private void loadPreview() {
+    private static String favKey(Row r) { return (r.type == 0 ? "s:" : "c:") + r.label; }
+
+    // ---------- veri ----------
+    private void rebuild() {
         var m = mod();
-        int s = m.sSkin.value, c = m.sCape.value;
-        skinImg = s > 0 && s <= m.files.size() ? read(m.files.get(s - 1)) : null;
-        capeImg = c > 0 && c <= m.capes.size() ? read(m.capes.get(c - 1)) : null;
-        if (skinImg != null && (skinImg.getWidth() != 64 || skinImg.getHeight() != 64)) skinImg = null;
-        if (capeImg != null && capeImg.getWidth() > 64 && capeImg.getWidth() % 64 == 0 && capeImg.getHeight() * 2 == capeImg.getWidth()) {
-            int f = capeImg.getWidth() / 64;
-            BufferedImage small = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
-            for (int yy = 0; yy < 32; yy++) for (int xx = 0; xx < 64; xx++) small.setRGB(xx, yy, capeImg.getRGB(xx * f + f / 2, yy * f + f / 2));
-            capeImg = small;
+        String q = search == null ? "" : search.getText().trim().toLowerCase();
+        String s = cat + "|" + q + "|" + sortAz + "|" + filter + "|" + m.files.size() + "|" + m.capes.size() + "|" + favs.size();
+        if (s.equals(sig)) return;
+        sig = s;
+        scroll = 0;
+        rows.clear();
+        List<Row> all = new ArrayList<>();
+        if (cat != 1) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
+        if (cat != 0) for (int i = 0; i < m.capes.size(); i++) all.add(new Row(1, i + 1, m.capes.get(i), m.capes.get(i).label));
+        List<Row> out = new ArrayList<>();
+        for (Row r : all) {
+            if (!q.isEmpty() && !r.label.toLowerCase().contains(q)) continue;
+            if (filter == 1 && !r.e.preset()) continue;
+            if (filter == 2 && r.e.preset()) continue;
+            if (cat == 2 && !favs.contains(favKey(r))) continue;
+            out.add(r);
         }
-        if (capeImg != null && (capeImg.getWidth() != 64 || capeImg.getHeight() != 32)) capeImg = null;
+        if (sortAz) out.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
+        if (cat == 0 && q.isEmpty() && filter == 0) rows.add(new Row(0, 0, null, "Kapalı"));
+        if (cat == 1 && q.isEmpty() && filter == 0) rows.add(new Row(1, 0, null, "Kapalı"));
+        rows.addAll(out);
+    }
+
+    private BufferedImage img(Extra4.Entry e, boolean cape) {
+        if (e == null) return null;
+        String k = e.key();
+        if (cache.containsKey(k)) return cache.get(k);
+        BufferedImage im = null;
+        try { im = ImageIO.read(new ByteArrayInputStream(e.bytes())); } catch (Throwable ignored) {}
+        if (im != null) {
+            if (cape) {
+                int w = im.getWidth();
+                if (w >= 64 && w % 64 == 0 && im.getHeight() * 2 == w) {
+                    int f = w / 64;
+                    BufferedImage small = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
+                    for (int yy = 0; yy < 32; yy++) for (int xx = 0; xx < 64; xx++) small.setRGB(xx, yy, im.getRGB(xx * f + f / 2, yy * f + f / 2));
+                    im = small;
+                } else im = null;
+            } else if (im.getWidth() != 64 || im.getHeight() != 64) im = null;
+        }
+        cache.put(k, im);
+        return im;
+    }
+
+    private Extra4.Entry entry(int type, int idx) {
+        var m = mod();
+        if (idx <= 0) return null;
+        List<Extra4.Entry> l = type == 0 ? m.files : m.capes;
+        return idx <= l.size() ? l.get(idx - 1) : null;
+    }
+
+    private boolean equipped(int type, int idx) {
+        var m = mod();
+        return (type == 0 ? m.sSkin.value : m.sCape.value) == idx;
     }
 
     @Override public boolean shouldPause() { return false; }
@@ -71,6 +152,21 @@ public class SkinScreen extends Screen {
         MinecraftClient.getInstance().setScreen(parent);
     }
 
+    private void layout() {
+        pw = Math.min(width - 16, 520);
+        ph = Math.min(height - 16, 300);
+        px = (width - pw) / 2;
+        py = (height - ph) / 2;
+        sideW = pw < 400 ? 64 : 84;
+        prevW = pw < 400 ? 100 : 132;
+        gx = px + 8 + sideW + 6;
+        gy = py + HEAD + 4;
+        gw = pw - 16 - sideW - prevW - 12;
+        gh = ph - HEAD - FOOT - 8;
+    }
+
+    private int cols() { return Math.max(1, (gw + GAP) / (CW + GAP)); }
+
     // ---------- çizim ----------
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
@@ -81,50 +177,153 @@ public class SkinScreen extends Screen {
         Gfx.rrect(c, px, py, pw, ph, 0xFF000000 | Theme.panel(), true);
         Gfx.border(c, px, py, pw, ph, 0xFF000000 | Theme.line());
         int acc = 0xFF000000 | Mods.accent();
-        Gfx.rrect(c, px + 12, py + 11, 2, 11, acc, false);
-        Ui.bold(c, textRenderer, "Skin & Pelerin", px + 19, py + 12, TEXT);
+        Gfx.rrect(c, px + 12, py + 10, 2, 11, acc, false);
+        Ui.bold(c, textRenderer, "Dolap", px + 19, py + 11, TEXT);
         if (m == null) return;
+        rebuild();
 
-        int listH = ph - HEAD - FOOT;
-        int lx = px + 8, rx = px + pw - 8 - listW, ty = py + HEAD;
+        // üst çubuk: arama, sıralama, filtre
+        int tx = px + pw - 8;
+        tx -= 56;
+        small(c, mx, my, tx, py + 8, 56, FILTERS[filter]);
+        tx -= 34;
+        small(c, mx, my, tx, py + 8, 30, sortAz ? "A-Z" : "Sıra");
+        tx -= 98;
+        search.setX(tx);
+        search.setY(py + 8);
+        search.render(c, mx, my, delta);
+        if (search.getText().isEmpty() && !search.isFocused()) Ui.text(c, textRenderer, "Ara...", tx + 5, py + 11, DIM, false);
 
-        Ui.bold(c, textRenderer, "Skin", lx, ty - 11, DIM);
-        drawList(c, mx, my, lx, ty, listH, m.files, m.sSkin.value, scrollS, "Kapalı (kendi skinim)");
-        Ui.bold(c, textRenderer, "Pelerin", rx, ty - 11, DIM);
-        drawList(c, mx, my, rx, ty, listH, m.capes, m.sCape.value, scrollC, "Kapalı");
+        // sol kategoriler
+        int sy = gy;
+        for (int i = 0; i < CATS.length; i++) {
+            boolean sel = i == cat, hov = Gfx.in(mx, my, px + 8, sy, sideW, 22);
+            int bg = sel ? Anim.mix(0xFF000000 | Theme.card(), acc, 0.30f) : hov ? Anim.mix(0xFF000000 | Theme.card(), 0xFFFFFFFF, 0.08f) : 0xFF000000 | Theme.card();
+            Gfx.rrect(c, px + 8, sy, sideW, 22, bg, true);
+            if (sel) Gfx.rrect(c, px + 8, sy + 4, 2, 14, acc, false);
+            Ui.text(c, textRenderer, CATS[i], px + 15, sy + 7, sel ? TEXT : DIM, false);
+            sy += 26;
+        }
+        Ui.text(c, textRenderer, m.files.size() + " skin", px + 10, py + ph - FOOT - 22, 0xFF5A6070, false);
+        Ui.text(c, textRenderer, m.capes.size() + " pelerin", px + 10, py + ph - FOOT - 12, 0xFF5A6070, false);
 
-        // önizleme
-        int midX = lx + listW + 6, midW = rx - 6 - midX;
-        Gfx.rrect(c, midX, ty, midW, listH, 0xFF000000 | Theme.card(), true);
-        Gfx.border(c, midX, ty, midW, listH, 0xFF000000 | Theme.line());
-        int s = Math.max(2, Math.min(5, Math.min((listH - 16) / 32, (midW - 12) / 36)));
-        int fy = ty + (listH - 32 * s) / 2;
-        int cx1 = midX + midW / 4, cx2 = midX + midW * 3 / 4;
-        if (skinImg != null) {
-            figure(c, skinImg, null, cx1 - 8 * s, fy, s, false);
-            double ang = (System.currentTimeMillis() % 3600) / 3600.0 * Math.PI * 2;
-            float cs = (float) Math.cos(ang);
-            var mm = c.getMatrices();
-            mm.pushMatrix();
-            mm.translate(cx2, 0f);
-            mm.scale(Math.max(0.12f, Math.abs(cs)), 1f);
-            mm.translate(-cx2, 0f);
-            figure(c, skinImg, capeImg, cx2 - 8 * s, fy, s, cs < 0);
-            mm.popMatrix();
-        } else {
-            Gfx.center(c, textRenderer, "Skin seçilmedi", midX + midW / 2, ty + 6, DIM, false);
-            if (capeImg != null) figure(c, null, capeImg, midX + midW / 2 - 8 * s, fy, s, true);
+        // ızgara
+        Gfx.rrect(c, gx - 2, gy - 2, gw + 4, gh + 4, Anim.mix(0xFF000000 | Theme.panel(), 0xFF000000, 0.25f), true);
+        int cols = cols();
+        int total = (rows.size() + cols - 1) / cols * (CH + GAP);
+        scroll = Math.max(0, Math.min(Math.max(0, total - gh), scroll));
+        c.enableScissor(gx, gy, gx + gw, gy + gh);
+        for (int i = 0; i < rows.size(); i++) {
+            int x = gx + (i % cols) * (CW + GAP), y = gy + (i / cols) * (CH + GAP) - scroll;
+            if (y + CH < gy || y > gy + gh) continue;
+            card(c, mx, my, rows.get(i), x, y, acc);
+        }
+        if (rows.isEmpty()) Ui.center(c, textRenderer, cat == 2 ? "Henüz favori yok (kalbe tıkla)" : "Sonuç yok", gx + gw / 2, gy + gh / 2 - 4, DIM, false);
+        c.disableScissor();
+        if (total > gh) {
+            int bh = Math.max(14, gh * gh / total);
+            int by = gy + (gh - bh) * scroll / Math.max(1, total - gh);
+            c.fill(gx + gw + 1, by, gx + gw + 3, by + bh, 0x60FFFFFF);
         }
 
+        preview(c, mx, my, acc);
+
         // alt çubuk
-        int by = py + ph - FOOT + 6;
+        int fy = py + ph - FOOT + 4;
         String[] mt = {"Kol: Otomatik", "Kol: Slim", "Kol: Klasik"};
-        btn(c, mx, my, px + 8, by, 96, mt[m.sModel.value]);
-        btn(c, mx, my, px + 110, by, 84, "Yenile");
-        btn(c, mx, my, px + 200, by, 70, "Rastgele");
-        btn(c, mx, my, px + pw - 8 - 70, by, 70, "Geri");
-        String info = note.isEmpty() ? "● hazır  ·  sadece sen görürsün  ·  klasör: gdfclient" : note;
-        Ui.text(c, textRenderer, Ui.fit(textRenderer, info, Math.max(40, pw - 276 - 86 - 12)), px + 276, by + 4, DIM, false);
+        btn(c, mx, my, px + 8, fy, 90, mt[m.sModel.value]);
+        btn(c, mx, my, px + 102, fy, 56, "Yenile");
+        btn(c, mx, my, px + 162, fy, 62, "Rastgele");
+        btn(c, mx, my, px + pw - 8 - 62, fy, 62, "Geri");
+        String info = note.isEmpty() ? "sadece sen görürsün · klasör: gdfclient" : note;
+        int ix = px + 230;
+        Ui.text(c, textRenderer, Ui.fit(textRenderer, info, Math.max(30, pw - 230 - 78)), ix, fy + 5, DIM, false);
+    }
+
+    private void card(DrawContext c, int mx, int my, Row r, int x, int y, int acc) {
+        boolean eq = equipped(r.type, r.idx), foc = r.type == focusType && r.idx == focusIdx;
+        boolean hov = Gfx.in(mx, my, x, y, CW, CH) && Gfx.in(mx, my, gx, gy, gw, gh);
+        int base = 0xFF000000 | Theme.card();
+        Gfx.rrect(c, x, y, CW, CH, hov ? Anim.mix(base, 0xFFFFFFFF, 0.10f) : foc ? Anim.mix(base, acc, 0.22f) : base, true);
+        Gfx.border(c, x, y, CW, CH, foc ? acc : eq ? Anim.mix(base, acc, 0.6f) : 0xFF000000 | Theme.line());
+        int tcx = x + CW / 2;
+        if (r.idx == 0) {
+            Ui.center(c, textRenderer, "—", tcx, y + 22, DIM, false);
+        } else if (r.type == 0) {
+            BufferedImage im = img(r.e, false);
+            if (im != null) {
+                part(c, im, 8, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
+                part(c, im, 40, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
+            } else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
+        } else {
+            BufferedImage im = img(r.e, true);
+            if (im != null) part(c, im, 1, 1, 10, 16, 0, 0, 3, tcx - 15, y + 6);
+            else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
+        }
+        Ui.center(c, textRenderer, Ui.fit(textRenderer, r.label, CW - 4), tcx, y + CH - 12, eq || foc ? TEXT : DIM, false);
+        if (eq) c.fill(x + 3, y + 3, x + 7, y + 7, acc);
+        if (r.idx > 0) {
+            boolean fav = favs.contains(favKey(r));
+            if (fav || hov) Gfx.heart(c, x + CW - 10, y + 3, fav ? 0xFFFF5470 : 0x80FFFFFF);
+        }
+    }
+
+    private void preview(DrawContext c, int mx, int my, int acc) {
+        var m = mod();
+        int x = px + pw - 8 - prevW, y = gy - 2, h = gh + 4;
+        Gfx.rrect(c, x, y, prevW, h, 0xFF000000 | Theme.card(), true);
+        Gfx.border(c, x, y, prevW, h, 0xFF000000 | Theme.line());
+
+        Extra4.Entry fe = entry(focusType, focusIdx);
+        Extra4.Entry se = focusType == 0 ? fe : entry(0, m.sSkin.value);
+        Extra4.Entry ce = focusType == 1 ? fe : entry(1, m.sCape.value);
+        BufferedImage skinImg = img(se, false), capeImg = img(ce, true);
+
+        int btnH = 18;
+        int areaH = h - 16 - btnH * 2 - 14;
+        int s = Math.max(2, Math.min(6, Math.min(areaH / 32, (prevW - 12) / 16)));
+        int ox = x + (prevW - 16 * s) / 2, oy = y + 6 + (areaH - 32 * s) / 2;
+        if (skinImg != null) {
+            double ang = (System.currentTimeMillis() % 4800) / 4800.0 * Math.PI * 2;
+            float cs = (float) Math.cos(ang);
+            var mm = c.getMatrices();
+            float cx = x + prevW / 2f;
+            mm.pushMatrix();
+            mm.translate(cx, 0f);
+            mm.scale(Math.max(0.12f, Math.abs(cs)), 1f);
+            mm.translate(-cx, 0f);
+            figure(c, skinImg, capeImg, ox, oy, s, cs < 0);
+            mm.popMatrix();
+        } else if (capeImg != null) {
+            figure(c, null, capeImg, ox, oy, s, true);
+        } else {
+            Ui.center(c, textRenderer, "Skin seçilmedi", x + prevW / 2, y + areaH / 2, DIM, false);
+        }
+
+        String name = fe == null ? (focusType == 0 ? "Kendi skinim" : "Pelerin yok") : fe.label;
+        Ui.center(c, textRenderer, Ui.fit(textRenderer, name, prevW - 10), x + prevW / 2, y + h - btnH * 2 - 20, TEXT, false);
+        boolean eq = equipped(focusType, focusIdx);
+        String lbl = focusIdx == 0 ? "Çıkar" : eq ? "Çıkar" : "Giy";
+        int by = y + h - btnH - 5;
+        int bg = eq || focusIdx == 0 ? 0xFF000000 | Theme.btn() : acc;
+        boolean hov = Gfx.in(mx, my, x + 6, by, prevW - 12, btnH);
+        Gfx.rrect(c, x + 6, by, prevW - 12, btnH, Anim.mix(bg, 0xFFFFFFFF, hov ? 0.15f : 0f), true);
+        Ui.center(c, textRenderer, lbl, x + prevW / 2, by + 5, TEXT, false);
+        // favori
+        if (focusIdx > 0) {
+            boolean fav = favs.contains(favKey(new Row(focusType, focusIdx, fe, fe == null ? "" : fe.label)));
+            String fl = fav ? "♥ Favoride" : "♡ Favori";
+            int fy = by - btnH - 3;
+            boolean fh = Gfx.in(mx, my, x + 6, fy, prevW - 12, btnH);
+            Gfx.rrect(c, x + 6, fy, prevW - 12, btnH, Anim.mix(0xFF000000 | Theme.btn(), 0xFFFFFFFF, fh ? 0.12f : 0f), true);
+            Ui.center(c, textRenderer, fl, x + prevW / 2, fy + 5, fav ? 0xFFFF5470 : TEXT, false);
+        }
+    }
+
+    private void small(DrawContext c, int mx, int my, int x, int y, int w, String s) {
+        boolean h = Gfx.in(mx, my, x, y, w, 14);
+        Gfx.rrect(c, x, y, w, 14, Anim.mix(0xFF000000 | Theme.btn(), 0xFFFFFFFF, h ? 0.12f : 0f), true);
+        Ui.center(c, textRenderer, s, x + w / 2, y + 3, TEXT, false);
     }
 
     private void btn(DrawContext c, int mx, int my, int x, int y, int w, String s) {
@@ -133,34 +332,7 @@ public class SkinScreen extends Screen {
         Ui.center(c, textRenderer, s, x + w / 2, y + 5, TEXT, false);
     }
 
-    private void drawList(DrawContext c, int mx, int my, int x, int y, int h, List<Extra4.Entry> items, int sel, int scroll, String off) {
-        Gfx.rrect(c, x, y, listW, h, 0xFF000000 | Theme.card(), true);
-        Gfx.border(c, x, y, listW, h, 0xFF000000 | Theme.line());
-        int rows = h / ROWH;
-        int acc = 0xFF000000 | Mods.accent();
-        for (int r = 0; r < rows; r++) {
-            int idx = scroll + r;
-            if (idx > items.size()) break;
-            int ry = y + r * ROWH;
-            boolean hov = Gfx.in(mx, my, x, ry, listW, ROWH);
-            if (idx == sel) {
-                c.fill(x + 1, ry, x + listW - 1, ry + ROWH, Anim.mix(0xFF000000 | Theme.card(), acc, 0.30f));
-                c.fill(x + 1, ry + 2, x + 3, ry + ROWH - 2, acc);
-            }
-            else if (hov) c.fill(x + 1, ry, x + listW - 1, ry + ROWH, 0x25FFFFFF);
-            String s = idx == 0 ? off : items.get(idx - 1).label;
-            boolean pre = idx > 0 && items.get(idx - 1).preset();
-            if (pre) c.fill(x + 4, ry + 5, x + 7, ry + 8, acc);
-            Ui.text(c, textRenderer, Ui.fit(textRenderer, s, listW - (pre ? 16 : 10)), x + (pre ? 11 : 5), ry + 3, idx == sel ? TEXT : DIM, false);
-        }
-        if (items.size() > 0 && !items.get(items.size() - 1).preset()) {
-            // klasördeki PNG'ler var, ek bilgiye gerek yok
-        } else {
-            Ui.text(c, textRenderer, "Kendi PNG'ni klasöre at", x + 5, y + h - 12, 0xFF5A6070, false);
-        }
-    }
-
-    // ---------- önizleme figürü (2B, ön/arka) ----------
+    // ---------- piksel figürü ----------
     private void part(DrawContext c, BufferedImage im, int sx, int sy, int w, int h, int dx, int dy, int s, int ox, int oy) {
         for (int yy = 0; yy < h; yy++) {
             for (int xx = 0; xx < w; xx++) {
@@ -174,7 +346,6 @@ public class SkinScreen extends Screen {
 
     private void figure(DrawContext c, BufferedImage im, BufferedImage cape, int ox, int oy, int s, boolean back) {
         if (im != null) {
-            // {taban x, taban y, katman x, katman y, w, h, hedef x, hedef y}  (ön / arka)
             int[][] f = {
                     {8, 8, 40, 8, 8, 8, 4, 0}, {20, 20, 20, 36, 8, 12, 4, 8},
                     {44, 20, 44, 36, 4, 12, 0, 8}, {36, 52, 52, 52, 4, 12, 12, 8},
@@ -192,75 +363,112 @@ public class SkinScreen extends Screen {
     }
 
     // ---------- giriş ----------
+    private void equip(int type, int idx) {
+        var m = mod();
+        var mc = MinecraftClient.getInstance();
+        if (type == 0) m.sSkin.value = idx; else m.sCape.value = idx;
+        if (m.sSkin.value > 0 || m.sCape.value > 0) m.enabled = true;
+        m.applyNow(mc);
+        note = "";
+        Profiles.save();
+    }
+
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         layout();
         var m = mod();
         double mx = click.x(), my = click.y();
         if (m == null) return true;
-        int listH = ph - HEAD - FOOT, ty = py + HEAD;
-        int lx = px + 8, rx = px + pw - 8 - listW;
-        int rows = listH / ROWH;
-        var mc = MinecraftClient.getInstance();
+        rebuild();
 
-        if (Gfx.in(mx, my, lx, ty, listW, listH)) {
-            int idx = scrollS + (int) ((my - ty) / ROWH);
-            if (idx <= m.files.size() && (int) ((my - ty) / ROWH) < rows) {
-                m.sSkin.value = idx;
-                afterPick(mc, m);
+        if (search != null) {
+            boolean on = Gfx.in(mx, my, search.getX(), search.getY(), 92, 14);
+            if (on) {
+                search.mouseClicked(click, doubled);
+                setFocused(search);
+                search.setFocused(true);
+                return true;
+            }
+            search.setFocused(false);
+        }
+
+        // üst: sıralama / filtre
+        int tx = px + pw - 8 - 56;
+        if (Gfx.in(mx, my, tx, py + 8, 56, 14)) { filter = (filter + 1) % FILTERS.length; return true; }
+        if (Gfx.in(mx, my, tx - 34, py + 8, 30, 14)) { sortAz = !sortAz; return true; }
+
+        // kategoriler
+        int sy = gy;
+        for (int i = 0; i < CATS.length; i++) {
+            if (Gfx.in(mx, my, px + 8, sy, sideW, 22)) { cat = i; return true; }
+            sy += 26;
+        }
+
+        // kartlar
+        if (Gfx.in(mx, my, gx, gy, gw, gh)) {
+            int cols = cols();
+            for (int i = 0; i < rows.size(); i++) {
+                int x = gx + (i % cols) * (CW + GAP), y = gy + (i / cols) * (CH + GAP) - scroll;
+                if (!Gfx.in(mx, my, x, y, CW, CH)) continue;
+                Row r = rows.get(i);
+                if (r.idx > 0 && Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11)) {
+                    String k = favKey(r);
+                    if (!favs.remove(k)) favs.add(k);
+                    saveFavs();
+                    return true;
+                }
+                focusType = r.type;
+                focusIdx = r.idx;
+                if (doubled || r.idx == 0) equip(r.type, r.idx);
+                return true;
             }
             return true;
         }
-        if (Gfx.in(mx, my, rx, ty, listW, listH)) {
-            int idx = scrollC + (int) ((my - ty) / ROWH);
-            if (idx <= m.capes.size() && (int) ((my - ty) / ROWH) < rows) {
-                m.sCape.value = idx;
-                afterPick(mc, m);
+
+        // önizleme paneli
+        int x = px + pw - 8 - prevW, y = gy - 2, h = gh + 4, btnH = 18;
+        int by = y + h - btnH - 5;
+        if (Gfx.in(mx, my, x + 6, by, prevW - 12, btnH)) {
+            boolean eq = equipped(focusType, focusIdx);
+            equip(focusType, focusIdx == 0 || eq ? 0 : focusIdx);
+            if (focusIdx == 0 || eq) focusIdx = 0;
+            return true;
+        }
+        if (focusIdx > 0 && Gfx.in(mx, my, x + 6, by - btnH - 3, prevW - 12, btnH)) {
+            Extra4.Entry fe = entry(focusType, focusIdx);
+            if (fe != null) {
+                String k = (focusType == 0 ? "s:" : "c:") + fe.label;
+                if (!favs.remove(k)) favs.add(k);
+                saveFavs();
             }
             return true;
         }
-        int by = py + ph - FOOT + 6;
-        if (Gfx.in(mx, my, px + 8, by, 96, 18)) {
-            m.sModel.click(click.button() == 1);
-            return true;
-        }
-        if (Gfx.in(mx, my, px + 110, by, 84, 18)) {
+
+        int fy = py + ph - FOOT + 4;
+        if (Gfx.in(mx, my, px + 8, fy, 90, 18)) { m.sModel.click(click.button() == 1); return true; }
+        if (Gfx.in(mx, my, px + 102, fy, 56, 18)) {
             m.rescan();
-            loadPreview();
+            sig = "";
             note = m.files.size() + " skin, " + m.capes.size() + " pelerin bulundu";
             return true;
         }
-        if (Gfx.in(mx, my, px + 200, by, 70, 18)) {
+        if (Gfx.in(mx, my, px + 162, fy, 62, 18)) {
             java.util.Random rnd = new java.util.Random();
             if (!m.files.isEmpty()) m.sSkin.value = 1 + rnd.nextInt(m.files.size());
             if (!m.capes.isEmpty()) m.sCape.value = 1 + rnd.nextInt(m.capes.size());
-            afterPick(mc, m);
+            focusType = 0;
+            focusIdx = m.sSkin.value;
+            equip(0, m.sSkin.value);
             return true;
         }
-        if (Gfx.in(mx, my, px + pw - 8 - 70, by, 70, 18)) {
-            close();
-            return true;
-        }
+        if (Gfx.in(mx, my, px + pw - 8 - 62, fy, 62, 18)) { close(); return true; }
         return true;
-    }
-
-    private void afterPick(MinecraftClient mc, Extra4.SkinChanger m) {
-        if (m.sSkin.value > 0 || m.sCape.value > 0) m.enabled = true;
-        m.applyNow(mc);
-        loadPreview();
-        note = "";
-        Profiles.save();
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double hAmount, double vAmount) {
-        layout();
-        var m = mod();
-        if (m == null) return true;
-        int rows = (ph - HEAD - FOOT) / ROWH;
-        int dir = vAmount > 0 ? -1 : 1;
-        if (mx < px + pw / 2.0) scrollS = Math.max(0, Math.min(Math.max(0, m.files.size() + 1 - rows), scrollS + dir));
-        else scrollC = Math.max(0, Math.min(Math.max(0, m.capes.size() + 1 - rows), scrollC + dir));
+        scroll -= (int) (vAmount * 24);
+        if (scroll < 0) scroll = 0;
         return true;
     }
 }
