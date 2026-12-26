@@ -22,16 +22,16 @@ import java.util.Set;
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
-    private static final String[] CATS = {"Skinler", "Pelerinler", "Favoriler"};
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Vücut", "Favoriler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
-    /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin; idx 0 = "kapalı". */
+    /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin, 2 = kozmetik; idx 0 = "kapalı". */
     private record Row(int type, int idx, Extra4.Entry e, String label) {}
 
     private final Screen parent;
     private TextFieldWidget search;
     private int px, py, pw, ph, sideW, prevW, gx, gy, gw, gh;
-    private int cat, filter, scroll, focusType, focusIdx;
+    private int cat, filter, scroll, focusType, focusIdx, colorSel = 1;
     private boolean sortAz;
     private String note = "", sig = "";
     private final List<Row> rows = new ArrayList<>();
@@ -93,26 +93,27 @@ public class SkinScreen extends Screen {
         } catch (Throwable ignored) {}
     }
 
-    private static String favKey(Row r) { return (r.type == 0 ? "s:" : "c:") + r.label; }
+    private static String favKey(Row r) { return (r.type == 0 ? "s:" : r.type == 1 ? "c:" : "k:") + r.label; }
 
     // ---------- veri ----------
     private void rebuild() {
         var m = mod();
         String q = search == null ? "" : search.getText().trim().toLowerCase();
-        String s = cat + "|" + q + "|" + sortAz + "|" + filter + "|" + m.files.size() + "|" + m.capes.size() + "|" + favs.size();
+        String s = cat + "|" + Cosmetics.sig() + "|" + q + "|" + sortAz + "|" + filter + "|" + m.files.size() + "|" + m.capes.size() + "|" + favs.size();
         if (s.equals(sig)) return;
         sig = s;
         scroll = 0;
         rows.clear();
         List<Row> all = new ArrayList<>();
-        if (cat != 1) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
-        if (cat != 0) for (int i = 0; i < m.capes.size(); i++) all.add(new Row(1, i + 1, m.capes.get(i), m.capes.get(i).label));
+        if (cat == 0 || cat == 4) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
+        if (cat == 1 || cat == 4) for (int i = 0; i < m.capes.size(); i++) all.add(new Row(1, i + 1, m.capes.get(i), m.capes.get(i).label));
+        if (cat >= 2) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 4 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         List<Row> out = new ArrayList<>();
         for (Row r : all) {
             if (!q.isEmpty() && !r.label.toLowerCase().contains(q)) continue;
-            if (filter == 1 && !r.e.preset()) continue;
-            if (filter == 2 && r.e.preset()) continue;
-            if (cat == 2 && !favs.contains(favKey(r))) continue;
+            if (r.type != 2 && filter == 1 && !r.e.preset()) continue;
+            if (r.type != 2 && filter == 2 && r.e.preset()) continue;
+            if (cat == 4 && !favs.contains(favKey(r))) continue;
             out.add(r);
         }
         if (sortAz) out.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
@@ -144,13 +145,14 @@ public class SkinScreen extends Screen {
 
     private Extra4.Entry entry(int type, int idx) {
         var m = mod();
-        if (idx <= 0) return null;
+        if (idx <= 0 || type == 2) return null;
         List<Extra4.Entry> l = type == 0 ? m.files : m.capes;
         return idx <= l.size() ? l.get(idx - 1) : null;
     }
 
     private boolean equipped(int type, int idx) {
         var m = mod();
+        if (type == 2) return idx > 0 && Cosmetics.S[idx - 1].value > 0;
         return (type == 0 ? m.sSkin.value : m.sCape.value) == idx;
     }
 
@@ -229,7 +231,7 @@ public class SkinScreen extends Screen {
             if (y + CH < gy || y > gy + gh) continue;
             card(c, mx, my, rows.get(i), x, y, acc);
         }
-        if (rows.isEmpty()) Ui.center(c, textRenderer, cat == 2 ? "Henüz favori yok (kalbe tıkla)" : "Sonuç yok", gx + gw / 2, gy + gh / 2 - 4, DIM, false);
+        if (rows.isEmpty()) Ui.center(c, textRenderer, cat == 4 ? "Henüz favori yok (kalbe tıkla)" : "Sonuç yok", gx + gw / 2, gy + gh / 2 - 4, DIM, false);
         c.disableScissor();
         if (total > gh) {
             int bh = Math.max(14, gh * gh / total);
@@ -260,6 +262,17 @@ public class SkinScreen extends Screen {
         int tcx = x + CW / 2;
         if (r.idx == 0) {
             Ui.center(c, textRenderer, "—", tcx, y + 22, DIM, false);
+        } else if (r.type == 2) {
+            var cc = Cosmetics.ALL[r.idx - 1];
+            int cv = Cosmetics.S[r.idx - 1].value;
+            BufferedImage im = cosThumb(r.idx - 1, cv > 0 ? cv : 4);
+            if (cc.cat() == 0) {
+                part(c, im, 8, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
+                part(c, im, 40, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
+            } else {
+                part(c, im, 20, 20, 8, 12, 0, 0, 3, tcx - 12, y + 6);
+                part(c, im, 20, 36, 8, 12, 0, 0, 3, tcx - 12, y + 6);
+            }
         } else if (r.type == 0) {
             BufferedImage im = img(r.e, false);
             if (im != null) {
@@ -279,6 +292,38 @@ public class SkinScreen extends Screen {
         }
     }
 
+    private final Map<String, BufferedImage> cosCache = new java.util.HashMap<>();
+
+    private BufferedImage cosThumb(int idx, int col) {
+        return cosCache.computeIfAbsent(idx + ":" + col, k -> {
+            BufferedImage b = copy(dummy());
+            Cosmetics.applyOne(b, idx, col);
+            return b;
+        });
+    }
+
+    private static BufferedImage copy(BufferedImage src) {
+        BufferedImage b = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) b.setRGB(x, y, src.getRGB(x, y));
+        return b;
+    }
+
+    private String compSig = "";
+    private BufferedImage compImg;
+
+    /** Skin + açık kozmetikler (+ seçili ama kapalı olan kozmetik) birleşik önizleme görüntüsü. */
+    private BufferedImage composed(BufferedImage base, String baseKey) {
+        int fx = focusType == 2 && focusIdx > 0 && Cosmetics.S[focusIdx - 1].value == 0 ? focusIdx : 0;
+        String k = baseKey + Cosmetics.sig() + "|" + fx + "|" + colorSel;
+        if (k.equals(compSig) && compImg != null) return compImg;
+        BufferedImage b = copy(base);
+        int[] extra = new int[Cosmetics.ALL.length];
+        if (fx > 0) extra[fx - 1] = colorSel;
+        Cosmetics.apply(b, extra);
+        compSig = k;
+        return compImg = b;
+    }
+
     private void preview(DrawContext c, int mx, int my, int acc) {
         var m = mod();
         int x = px + pw - 8 - prevW, y = gy - 2, h = gh + 4;
@@ -289,10 +334,12 @@ public class SkinScreen extends Screen {
         Extra4.Entry se = focusType == 0 ? fe : entry(0, m.sSkin.value);
         Extra4.Entry ce = focusType == 1 ? fe : entry(1, m.sCape.value);
         BufferedImage skinImg = img(se, false), capeImg = img(ce, true);
-        if (skinImg == null) skinImg = dummy();
+        boolean cos = focusType == 2;
+        BufferedImage base = skinImg == null ? dummy() : skinImg;
+        skinImg = composed(base, skinImg == null ? "d" : se.key());
 
         int btnH = 18;
-        int areaH = h - 16 - btnH * 2 - 14;
+        int areaH = h - (cos ? 84 : 66);
         int s = Math.max(2, Math.min(6, Math.min(areaH / 32, (prevW - 12) / 16)));
         int ox = x + (prevW - 16 * s) / 2, oy = y + 6 + (areaH - 32 * s) / 2;
         if (skinImg != null) {
@@ -312,8 +359,9 @@ public class SkinScreen extends Screen {
             Ui.center(c, textRenderer, "Skin seçilmedi", x + prevW / 2, y + areaH / 2, DIM, false);
         }
 
-        String name = fe == null ? (focusType == 0 ? "Kendi skinim" : "Pelerin yok") : fe.label;
-        Ui.center(c, textRenderer, Ui.fit(textRenderer, name, prevW - 10), x + prevW / 2, y + h - btnH * 2 - 20, TEXT, false);
+        String name = cos ? (focusIdx > 0 ? Cosmetics.ALL[focusIdx - 1].name() : "") : fe == null ? (focusType == 0 ? "Kendi skinim" : "Pelerin yok") : fe.label;
+        Ui.center(c, textRenderer, Ui.fit(textRenderer, name, prevW - 10), x + prevW / 2, y + h - (cos ? 66 : btnH * 2 + 20), TEXT, false);
+        if (cos && m.sSkin.value == 0) Ui.center(c, textRenderer, Ui.fit(textRenderer, "Önce bir skin giy", prevW - 8), x + prevW / 2, y + 5, 0xFFE0A040, false);
         boolean eq = equipped(focusType, focusIdx);
         String lbl = focusIdx == 0 ? "Çıkar" : eq ? "Çıkar" : "Giy";
         int by = y + h - btnH - 5;
@@ -321,8 +369,16 @@ public class SkinScreen extends Screen {
         boolean hov = Gfx.in(mx, my, x + 6, by, prevW - 12, btnH);
         Gfx.rrect(c, x + 6, by, prevW - 12, btnH, Anim.mix(bg, 0xFFFFFFFF, hov ? 0.15f : 0f), true);
         Ui.center(c, textRenderer, lbl, x + prevW / 2, by + 5, TEXT, false);
-        // favori
-        if (focusIdx > 0) {
+        if (cos && focusIdx > 0) {
+            int cw = (prevW - 12) / 4, sy0 = by - 29;
+            int cur = Cosmetics.S[focusIdx - 1].value;
+            for (int i = 0; i < 8; i++) {
+                int sx = x + 6 + (i % 4) * cw, sy = sy0 + (i / 4) * 14;
+                boolean sel = cur > 0 ? cur == i + 1 : colorSel == i + 1;
+                Gfx.rrect(c, sx + 1, sy, cw - 2, 12, 0xFF000000 | Cosmetics.COL[i], true);
+                if (sel) Gfx.border(c, sx, sy - 1, cw, 14, 0xFFFFFFFF);
+            }
+        } else if (focusIdx > 0) {
             boolean fav = favs.contains(favKey(new Row(focusType, focusIdx, fe, fe == null ? "" : fe.label)));
             String fl = fav ? "♥ Favoride" : "♡ Favori";
             int fy = by - btnH - 3;
@@ -378,12 +434,22 @@ public class SkinScreen extends Screen {
     private void equip(int type, int idx) {
         var m = mod();
         var mc = MinecraftClient.getInstance();
+        if (type == 2) {
+            if (idx > 0) Cosmetics.S[idx - 1].value = idx0Value(idx);
+            m.enabled = true;
+            m.applyNow(mc);
+            note = m.sSkin.value == 0 ? "Kozmetikler için önce bir skin giy" : "";
+            Profiles.save();
+            return;
+        }
         if (type == 0) m.sSkin.value = idx; else m.sCape.value = idx;
         if (m.sSkin.value > 0 || m.sCape.value > 0) m.enabled = true;
         m.applyNow(mc);
         note = "";
         Profiles.save();
     }
+
+    private int idx0Value(int idx) { return Cosmetics.S[idx - 1].value > 0 ? 0 : colorSel; }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
@@ -431,6 +497,7 @@ public class SkinScreen extends Screen {
                 }
                 focusType = r.type;
                 focusIdx = r.idx;
+                if (r.type == 2 && r.idx > 0 && Cosmetics.S[r.idx - 1].value > 0) colorSel = Cosmetics.S[r.idx - 1].value;
                 if (doubled || r.idx == 0) equip(r.type, r.idx);
                 return true;
             }
@@ -440,8 +507,27 @@ public class SkinScreen extends Screen {
         // önizleme paneli
         int x = px + pw - 8 - prevW, y = gy - 2, h = gh + 4, btnH = 18;
         int by = y + h - btnH - 5;
+        if (focusType == 2 && focusIdx > 0) {
+            int cw = (prevW - 12) / 4, sy0 = by - 29;
+            for (int i = 0; i < 8; i++) {
+                int sx = x + 6 + (i % 4) * cw, syy = sy0 + (i / 4) * 14;
+                if (Gfx.in(mx, my, sx, syy - 1, cw, 14)) {
+                    colorSel = i + 1;
+                    if (Cosmetics.S[focusIdx - 1].value > 0) {
+                        Cosmetics.S[focusIdx - 1].value = colorSel;
+                        m.applyNow(MinecraftClient.getInstance());
+                        Profiles.save();
+                    }
+                    return true;
+                }
+            }
+        }
         if (Gfx.in(mx, my, x + 6, by, prevW - 12, btnH)) {
             boolean eq = equipped(focusType, focusIdx);
+            if (focusType == 2) {
+                if (focusIdx > 0) equip(2, focusIdx);
+                return true;
+            }
             equip(focusType, focusIdx == 0 || eq ? 0 : focusIdx);
             if (focusIdx == 0 || eq) focusIdx = 0;
             return true;

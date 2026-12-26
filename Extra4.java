@@ -194,6 +194,7 @@ final class Extra4 {
                 img.close();
                 return (cape ? "Pelerin 64x32 (veya 128x64)" : "Skin 64x64") + " olmalı (bu " + w + "x" + h + ")";
             }
+            if (!cape) Cosmetics.apply(img);
             NativeImage ely = cape ? elytraFrom(img) : null;
             Object tex = makeTexture(img);
             var tm = mc.getTextureManager();
@@ -276,6 +277,7 @@ final class Extra4 {
             add(sCape);
             add(sModel);
             add(sReload);
+            for (Setting cs : Cosmetics.S) add(cs);
             rescan(); // ayarlar yüklenmeden önce seçenek listeleri dolu olsun
         }
 
@@ -326,7 +328,7 @@ final class Extra4 {
                 loadedKey = "";
             } else {
                 Entry p = files.get(i - 1);
-                String key = p.key();
+                String key = p.key() + Cosmetics.sig();
                 if (!key.equals(loadedKey)) {
                     loadedKey = key;
                     String err = loadTexture(mc, p, TEX_ID, false);
