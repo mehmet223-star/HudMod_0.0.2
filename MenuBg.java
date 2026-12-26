@@ -118,6 +118,8 @@ public final class MenuBg {
 
     /** Buzlu cam: arka plan temasının bulanık halini verilen alana çizer. Tema yoksa false. */
     static boolean frost(DrawContext c, int x, int y, int w, int h) {
+        Setting gb = Mods.g("glassblur");
+        if (gb != null && !gb.on()) return false;
         int i = lastIdx;
         if (i <= 0 || BTEX[i] == null || lastS <= 0f) return false;
         float sb = lastS * TW[i] / (float) BW[i];
@@ -234,8 +236,14 @@ public final class MenuBg {
     }
 
     static boolean glass() {
-        Setting a = Mods.g("menubgall");
-        return index() > 0 && a != null && a.on();
+        Setting a = Mods.g("menubgall"), g = Mods.g("glassui");
+        return index() > 0 && a != null && a.on() && (g == null || g.on());
+    }
+
+    /** Cam opaklığı ayarı (0-255). */
+    static int glassA() {
+        Setting s = Mods.g("glassalpha");
+        return s == null ? 156 : Math.max(60, Math.min(255, s.value * 255 / 100));
     }
 
     private static void glassPanel(DrawContext c, int x, int y, int w, int h, int acc) {

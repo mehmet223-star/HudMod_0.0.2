@@ -51,6 +51,9 @@ final class Mods {
         g(Setting.bool("clickSound", "Tıklama sesi", true).grp("GÖRÜNÜM"));
         g(Setting.num("soundVol", "Arayüz ses seviyesi", 0, 100, 10, 40, "%").grp("GÖRÜNÜM"));
         g(Setting.choice("menubg", "Ana ekran teması", 0, MenuBg.NAMES).grp("GÖRÜNÜM"));
+        g(Setting.bool("glassui", "Cam arayüz (şeffaf paneller)", true).grp("GÖRÜNÜM"));
+        g(Setting.num("glassalpha", "Cam opaklığı", 30, 100, 5, 62, "%").grp("GÖRÜNÜM"));
+        g(Setting.bool("glassblur", "Cam bulanıklığı (blur)", true).grp("GÖRÜNÜM"));
         g(Setting.bool("menubgall", "Tema tüm menülerde (Rift dahil)", true).grp("GÖRÜNÜM"));
         g(Setting.choice("hudstyle", "HUD stili", 0, "Yuvarlak", "Köşeli", "Çerçeveli", "Alt çizgi").grp("HUD"));
         g(Setting.num("menubgdim", "Menü teması karartma", 0, 70, 5, 10, "%").grp("GÖRÜNÜM"));
@@ -220,6 +223,7 @@ final class Mods {
         Extra9.init();
         Extra10.init();
         Extra11.init();
+        Extra12.init();
         describe();
     }
 

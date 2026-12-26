@@ -108,6 +108,7 @@ final class Extra4 {
 
     /** Orijinal skin kaydını (record) kopyalayıp ana dokuyu, pelerini ve istenirse kol tipini değiştirir. */
     static Object override(Object self, Object orig) {
+        Extra12.capture(self, orig);
         if (orig == null || failed || skin == null || !skin.active) return orig;
         if (!skin.loaded && !skin.capeLoaded) return orig;
         var mc = MinecraftClient.getInstance();
