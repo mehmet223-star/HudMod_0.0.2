@@ -42,13 +42,14 @@ final class Mods {
 
     static {
         g(Setting.color("accent", "Vurgu rengi", 6).grp("GÖRÜNÜM"));
-        g(Setting.choice("theme", "Menü teması", 9, "Özel (vurgu rengi)", "Gece", "Mor", "Kırmızı", "Yeşil", "Turuncu", "Okyanus", "Pembe", "Gümüş", "Feather", "Aurora", "Gün Batımı", "Lavanta", "Mono", "Siber", "Gece Mavisi").grp("GÖRÜNÜM"));
+        g(Setting.choice("theme", "Menü teması", 9, "Özel (vurgu rengi)", "Gece", "Mor", "Kırmızı", "Yeşil", "Turuncu", "Okyanus", "Pembe", "Gümüş", "Feather", "Aurora", "Gün Batımı", "Lavanta", "Mono", "Siber", "Gece Mavisi", "Obsidian", "Orman", "Buz Camı").grp("GÖRÜNÜM"));
         g(Setting.bool("font", "Özel yazı tipi", true).grp("GÖRÜNÜM"));
         g(Setting.choice("fontsel", "Yazı tipi seçimi", 0, "Poppins", "Carlito (yumuşak)", "Liberation (Arial)", "DejaVu (geniş)", "DejaVu Mono (kod)", "Caladea (serifli)").grp("GÖRÜNÜM"));
         g(Setting.num("menuDim", "Menü arka plan karartma", 0, 100, 5, 70, "%").grp("GÖRÜNÜM"));
         g(Setting.bool("menuAnim", "Menü animasyonları", true).grp("GÖRÜNÜM"));
         g(Setting.bool("splash", "Açılış animasyonu", true).grp("GÖRÜNÜM"));
         g(Setting.bool("clickSound", "Tıklama sesi", true).grp("GÖRÜNÜM"));
+        g(Setting.choice("soundpack", "Ses paketi", 0, "Yumuşak", "Klik", "Dijital").grp("GÖRÜNÜM"));
         g(Setting.num("soundVol", "Arayüz ses seviyesi", 0, 100, 10, 40, "%").grp("GÖRÜNÜM"));
         g(Setting.choice("menubg", "Ana ekran teması", 0, MenuBg.NAMES).grp("GÖRÜNÜM"));
         g(Setting.bool("glassui", "Cam arayüz (şeffaf paneller)", true).grp("GÖRÜNÜM"));
@@ -64,6 +65,7 @@ final class Mods {
         g(Setting.bool("glass", "Cam efektli HUD (hafif)", false).grp("HUD"));
         g(Setting.num("gscale", "Genel HUD boyutu", 50, 200, 10, 100, "%").grp("HUD"));
         g(Setting.bool("perf", "Performans modu (HUD daha seyrek güncellenir)", false).grp("HUD"));
+        g(Setting.bool("perfmode", "Performans Modu (FPS için hepsini hafiflet)", false).grp("PROFİL"));
         g(Setting.bool("safe", "Güvenli Mod (riskli modülleri kapat)", false).grp("PROFİL"));
         g(Setting.bool("snap", "Editörde ızgaraya yapış", true).grp("EDİTÖR"));
         g(Setting.num("grid", "Izgara boyutu", 1, 20, 1, 4, " px").grp("EDİTÖR"));
@@ -115,6 +117,7 @@ final class Mods {
     static void tick(MinecraftClient mc) {
         if (mc.player != null && mc.player.hurtTime > 0) combo = 0;
         Safe.tick();
+        Perf.tick();
         ExtraMods.tick(mc);
         Extra3.tick(mc);
     }

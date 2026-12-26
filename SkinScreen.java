@@ -102,7 +102,15 @@ public class SkinScreen extends Screen {
         int cx1 = midX + midW / 4, cx2 = midX + midW * 3 / 4;
         if (skinImg != null) {
             figure(c, skinImg, null, cx1 - 8 * s, fy, s, false);
-            figure(c, skinImg, capeImg, cx2 - 8 * s, fy, s, true);
+            double ang = (System.currentTimeMillis() % 3600) / 3600.0 * Math.PI * 2;
+            float cs = (float) Math.cos(ang);
+            var mm = c.getMatrices();
+            mm.pushMatrix();
+            mm.translate(cx2, 0f);
+            mm.scale(Math.max(0.12f, Math.abs(cs)), 1f);
+            mm.translate(-cx2, 0f);
+            figure(c, skinImg, capeImg, cx2 - 8 * s, fy, s, cs < 0);
+            mm.popMatrix();
         } else {
             Gfx.center(c, textRenderer, "Skin seçilmedi", midX + midW / 2, ty + 6, DIM, false);
             if (capeImg != null) figure(c, null, capeImg, midX + midW / 2 - 8 * s, fy, s, true);
@@ -113,9 +121,10 @@ public class SkinScreen extends Screen {
         String[] mt = {"Kol: Otomatik", "Kol: Slim", "Kol: Klasik"};
         btn(c, mx, my, px + 8, by, 96, mt[m.sModel.value]);
         btn(c, mx, my, px + 110, by, 84, "Yenile");
+        btn(c, mx, my, px + 200, by, 70, "Rastgele");
         btn(c, mx, my, px + pw - 8 - 70, by, 70, "Geri");
         String info = note.isEmpty() ? "● hazır  ·  sadece sen görürsün  ·  klasör: gdfclient" : note;
-        Ui.text(c, textRenderer, Ui.fit(textRenderer, info, Math.max(40, pw - 200 - 86 - 12)), px + 200, by + 4, DIM, false);
+        Ui.text(c, textRenderer, Ui.fit(textRenderer, info, Math.max(40, pw - 276 - 86 - 12)), px + 276, by + 4, DIM, false);
     }
 
     private void btn(DrawContext c, int mx, int my, int x, int y, int w, String s) {
@@ -219,6 +228,13 @@ public class SkinScreen extends Screen {
             m.rescan();
             loadPreview();
             note = m.files.size() + " skin, " + m.capes.size() + " pelerin bulundu";
+            return true;
+        }
+        if (Gfx.in(mx, my, px + 200, by, 70, 18)) {
+            java.util.Random rnd = new java.util.Random();
+            if (!m.files.isEmpty()) m.sSkin.value = 1 + rnd.nextInt(m.files.size());
+            if (!m.capes.isEmpty()) m.sCape.value = 1 + rnd.nextInt(m.capes.size());
+            afterPick(mc, m);
             return true;
         }
         if (Gfx.in(mx, my, px + pw - 8 - 70, by, 70, 18)) {

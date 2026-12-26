@@ -32,6 +32,7 @@ final class Extra4 {
         skin = new SkinChanger(false);
         skin.isNew = true;
         Mods.add(skin.at(0, 0, 0, 0), false);
+        SkinUrls.start();
     }
 
     static Path dir(String sub) {

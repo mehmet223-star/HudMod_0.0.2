@@ -120,7 +120,7 @@ final class Extra6 {
 
     // ================= Hasar Kenarı =================
     static final class VignetteMod extends Mod {
-        private final Setting sInt, sDir;
+        private final Setting sInt, sDir, sCol, sDur;
         private int prev;
         private long start;
         private boolean hasDir;
@@ -130,9 +130,15 @@ final class Extra6 {
             super("hurtedge", "Hasar Kenarı", Cat.PVP, Items.REDSTONE, false, en);
             sInt = Setting.num("int", "Şiddet", 10, 100, 5, 70, "%");
             sDir = Setting.bool("dir", "Hasarın geldiği yönü göster", true);
+            sCol = Setting.color("col", "Renk", 1);
+            sDur = Setting.num("dur", "Süre", 200, 1200, 50, 450, " ms");
             add(sInt);
             add(sDir);
+            add(sCol);
+            add(sDur);
         }
+
+        private int base() { return Mods.colorOf(sCol.value, 0xFFE02020) & 0xFFFFFF; }
 
         /** Yakındaki en yakın canlıyı olası saldırgan sayar (sadece görünen varlıklar, ek bilgi sızmaz). */
         private void findDir(MinecraftClient mc) {
@@ -164,7 +170,7 @@ final class Extra6 {
             for (int i = 0; i < depth; i++) {
                 float f = 1f - i / (float) depth;
                 int w = (int) (sh / 5f * (0.5f + 0.5f * f));
-                int col = (Math.round(a * 200 * f * f) << 24) | 0xE02020;
+                int col = (Math.round(a * 200 * f * f) << 24) | base();
                 c.fill(-i, -w / 2, -i + 1, w / 2, col);
             }
             m.popMatrix();
@@ -177,18 +183,18 @@ final class Extra6 {
             long now = System.currentTimeMillis();
             if (h > 0 && prev == 0) { start = now; if (sDir.on()) findDir(mc); }
             prev = h;
-            float t = (now - start) / 450f;
+            float t = (now - start) / (float) Math.max(100, sDur.value);
             if (t < 0f || t >= 1f) return;
             float a = (1f - t) * (sInt.value / 100f);
             if (sDir.on() && hasDir) { wedge(c, mc, sw, sh, a); return; }
             int d = Math.max(20, sh / 5);
-            int strong = (Math.round(a * 170) << 24) | 0xCC0000;
-            int none = 0xCC0000;
+            int strong = (Math.round(a * 170) << 24) | base();
+            int none = base();
             Gfx.vgrad(c, 0, 0, sw, d, strong, none);
             Gfx.vgrad(c, 0, sh - d, sw, d, none, strong);
             for (int x = 0; x < d; x++) {
                 float f = 1f - x / (float) d;
-                int col = (Math.round(a * 170 * f) << 24) | 0xCC0000;
+                int col = (Math.round(a * 170 * f) << 24) | base();
                 c.fill(x, 0, x + 1, sh, col);
                 c.fill(sw - 1 - x, 0, sw - x, sh, col);
             }

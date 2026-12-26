@@ -88,6 +88,14 @@ final class Safe {
         MinecraftClient mc = MinecraftClient.getInstance();
         float v = vol();
         if (v <= 0.01f || mc == null) return;
-        mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), pitch, v));
+        Setting sp = Mods.g("soundpack");
+        int pack = sp == null ? 0 : sp.value;
+        net.minecraft.sound.SoundEvent ev = switch (pack) {
+            case 2 -> SoundEvents.BLOCK_NOTE_BLOCK_BIT.value();
+            case 1 -> SoundEvents.BLOCK_NOTE_BLOCK_HAT.value();
+            default -> SoundEvents.UI_BUTTON_CLICK.value();
+        };
+        float pt = pack == 1 ? pitch * 1.4f : pack == 2 ? pitch * 1.1f : pitch;
+        mc.getSoundManager().play(PositionedSoundInstance.master(ev, pt, v));
     }
 }

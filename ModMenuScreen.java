@@ -19,7 +19,7 @@ import java.util.Map;
 /** Rift Client ana menüsü: profiller, kategori filtreleri, modül kartları, waypointler, ayarlar. */
 public class ModMenuScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, GREEN = 0xFF2BAA5F, RED = 0xFFC4244A;
-    private static final String[] CHIPS = {"Hepsi", "Yeni", "HUD", "PvP", "Utility"};
+    private static final String[] CHIPS = {"Hepsi", "HUD", "PvP", "Utility"};
     private static final String[] TABS_L = {"Modlar", "Waypoints", "Sunucular", "Galeri", "Ayarlar"};
     private static final String[] TABS_S = {"Modlar", "WP", "SRV", "Galeri", "Ayar"};
     private static final String[] SET_CHIPS = {"Hepsi", "Görünüm", "HUD", "Editör", "Profil", "Tuşlar"};
@@ -140,8 +140,7 @@ public class ModMenuScreen extends Screen {
         List<Mod> r = new ArrayList<>();
         String q = search == null ? "" : search.getText().trim().toLowerCase();
         for (Mod m : Mods.ALL) {
-            if (filter == 1 && !m.isNew) continue;
-            if (filter >= 2 && m.cat.ordinal() != filter - 2) continue;
+            if (filter >= 1 && m.cat.ordinal() != filter - 1) continue;
             if (favOnly && !m.fav) continue;
             if (!q.isEmpty() && !m.name.toLowerCase().contains(q)) continue;
             r.add(m);
@@ -562,13 +561,8 @@ public class ModMenuScreen extends Screen {
             Gfx.heart(c, x + cardW - 15, y + 7, ca(md.fav ? 0xFFFF4D6A : 0xFF3F4555));
 
             // ad + açıklama
-            Ui.bold(c, textRenderer, Ui.fit(textRenderer, md.name, cardW - 16 - (md.isNew ? 24 : 0)), x + 8, y + 41,
+            Ui.bold(c, textRenderer, Ui.fit(textRenderer, md.name, cardW - 16), x + 8, y + 41,
                     ca(Anim.mix(0xFF8C93A4, TEXT, en)));
-            if (md.isNew) {
-                int nx = x + 8 + Math.min(cardW - 16 - 24, Ui.swBold(textRenderer, md.name)) + 4;
-                Gfx.rrect(c, nx, y + 40, 18, 10, ca(0xFF1F9D4D), true);
-                Ui.text(c, textRenderer, "New", nx + 3, y + 41, ca(0xFFFFFFFF), false);
-            }
             String ds = md.desc.isEmpty() ? md.cat.name() : md.desc;
             Ui.text(c, textRenderer, Ui.fit(textRenderer, ds, cardW - 16), x + 8, y + 52, ca(0xFF666E80), false);
 
