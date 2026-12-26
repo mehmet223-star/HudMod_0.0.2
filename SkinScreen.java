@@ -21,7 +21,7 @@ import java.util.Set;
 
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
-    private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 64, GAP = 6;
+    private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
     private static final String[] CATS = {"Skinler", "Pelerinler", "Favoriler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
@@ -58,9 +58,20 @@ public class SkinScreen extends Screen {
         addDrawableChild(search);
         if (m == null) return;
         m.rescan();
-        focusType = 0;
-        focusIdx = m.sSkin.value;
+        focusType = m.sSkin.value == 0 && m.sCape.value > 0 ? 1 : 0;
+        focusIdx = focusType == 0 ? m.sSkin.value : m.sCape.value;
         sig = "";
+    }
+
+    private static BufferedImage dummy;
+
+    /** Skin seçili değilken önizlemede kullanılan nötr gri figür. */
+    private static BufferedImage dummy() {
+        if (dummy != null) return dummy;
+        BufferedImage d = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) d.setRGB(x, y, 0xFF5B6678);
+        for (int y = 8; y < 16; y++) for (int x = 8; x < 16; x++) d.setRGB(x, y, 0xFF8A93A3);
+        return dummy = d;
     }
 
     // ---------- favoriler ----------
@@ -257,10 +268,10 @@ public class SkinScreen extends Screen {
             } else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
         } else {
             BufferedImage im = img(r.e, true);
-            if (im != null) part(c, im, 1, 1, 10, 16, 0, 0, 3, tcx - 15, y + 6);
+            if (im != null) part(c, im, 1, 1, 10, 16, 0, 0, 3, tcx - 15, y + 4);
             else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
         }
-        Ui.center(c, textRenderer, Ui.fit(textRenderer, r.label, CW - 4), tcx, y + CH - 12, eq || foc ? TEXT : DIM, false);
+        Ui.center(c, textRenderer, Ui.fit(textRenderer, r.label, CW - 4), tcx, y + CH - 11, eq || foc ? TEXT : DIM, false);
         if (eq) c.fill(x + 3, y + 3, x + 7, y + 7, acc);
         if (r.idx > 0) {
             boolean fav = favs.contains(favKey(r));
@@ -278,6 +289,7 @@ public class SkinScreen extends Screen {
         Extra4.Entry se = focusType == 0 ? fe : entry(0, m.sSkin.value);
         Extra4.Entry ce = focusType == 1 ? fe : entry(1, m.sCape.value);
         BufferedImage skinImg = img(se, false), capeImg = img(ce, true);
+        if (skinImg == null) skinImg = dummy();
 
         int btnH = 18;
         int areaH = h - 16 - btnH * 2 - 14;
