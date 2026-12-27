@@ -95,4 +95,10 @@ public final class ModHooks {
     public static Object skin(Object self, Object orig) {
         return Extra4.override(self, orig);
     }
+
+    public static void viewmodel(net.minecraft.client.util.math.MatrixStack m, boolean right) { ViewModel.apply(m, right); }
+
+    public static float viewSwing(float p) { return ViewModel.swing(p); }
+
+    public static float viewEquip(float e) { return ViewModel.equip(e); }
 }

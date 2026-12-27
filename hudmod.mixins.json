@@ -13,7 +13,8 @@
     "ChatHudMixin",
     "PlayerListHudMixin",
     "GameRendererBlurMixin",
-    "ScreenBgMixin"
+    "ScreenBgMixin",
+    "HeldItemMixin"
   ],
   "injectors": {
     "defaultRequire": 0

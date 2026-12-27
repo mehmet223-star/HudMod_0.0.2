@@ -227,6 +227,7 @@ final class Mods {
         Extra10.init();
         Extra11.init();
         Extra12.init();
+        ViewModel.init();
         describe();
     }
 

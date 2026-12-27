@@ -61,6 +61,7 @@ public class SkinScreen extends Screen {
         focusType = m.sSkin.value == 0 && m.sCape.value > 0 ? 1 : 0;
         focusIdx = focusType == 0 ? m.sSkin.value : m.sCape.value;
         sig = "";
+        openAt = System.currentTimeMillis();
     }
 
     // ---------- favoriler ----------
@@ -92,6 +93,7 @@ public class SkinScreen extends Screen {
         if (s.equals(sig)) return;
         sig = s;
         scroll = 0;
+        if (cat != lastCat) { lastCat = cat; openAt = System.currentTimeMillis(); }
         rows.clear();
         List<Row> all = new ArrayList<>();
         if (cat == 0 || cat == 4) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
@@ -179,8 +181,12 @@ public class SkinScreen extends Screen {
         layout();
         var m = mod();
         c.fill(0, 0, width, height, MenuBg.own(c, width, height) ? 0x70000000 : 0xB0000000);
+        int gacc = Mods.accent() & 0xFFFFFF;
+        float pulse = 0.75f + 0.25f * (float) Math.sin(System.currentTimeMillis() / 700.0);
+        for (int k = 5; k >= 1; k--) Gfx.rrect(c, px - k * 2, py - k * 2, pw + k * 4, ph + k * 4, gacc | ((int) ((0x06 + (6 - k) * 0x02) * pulse) << 24), true);
         Gfx.rrect(c, px - 1, py - 1, pw + 2, ph + 3, 0x30000000, true);
         Gfx.rrect(c, px, py, pw, ph, 0xFF000000 | Theme.panel(), true);
+        Gfx.vgrad(c, px + 1, py + 1, pw - 2, HEAD + 6, Anim.mix(0xFF000000 | Theme.panel(), 0xFFFFFFFF, 0.07f), 0xFF000000 | Theme.panel());
         Gfx.border(c, px, py, pw, ph, 0xFF000000 | Theme.line());
         int acc = 0xFF000000 | Mods.accent();
         Gfx.rrect(c, px + 12, py + 10, 2, 11, acc, false);
@@ -229,7 +235,10 @@ public class SkinScreen extends Screen {
         for (int i = 0; i < rows.size(); i++) {
             int x = gx + (i % cols) * (CW + GAP), y = gy + (i / cols) * (CH + GAP) - scroll;
             if (y + CH < gy || y > gy + gh) continue;
-            card(c, mx, my, rows.get(i), x, y, acc);
+            float e = Math.max(0f, Math.min(1f, (System.currentTimeMillis() - openAt - i * 22L) / 200f));
+            e = 1f - (1f - e) * (1f - e) * (1f - e);
+            if (e <= 0f) continue;
+            card(c, mx, my, rows.get(i), x, y + Math.round((1f - e) * 10f), acc, i);
         }
         if (rows.isEmpty()) Ui.center(c, textRenderer, cat == 4 ? "Henüz favori yok (kalbe tıkla)" : "Sonuç yok", gx + gw / 2, gy + gh / 2 - 4, DIM, false);
         c.disableScissor();
@@ -247,15 +256,23 @@ public class SkinScreen extends Screen {
         btn(c, mx, my, px + 8, fy, 90, mt[m.sModel.value]);
         btn(c, mx, my, px + 102, fy, 56, "Yenile");
         btn(c, mx, my, px + 162, fy, 62, "Rastgele");
+        btn(c, mx, my, px + 228, fy, 58, "Temizle");
         btn(c, mx, my, px + pw - 8 - 62, fy, 62, "Geri");
         String info = note.isEmpty() ? "sadece sen görürsün · klasör: gdfclient" : note;
-        int ix = px + 230;
-        Ui.text(c, textRenderer, Ui.fit(textRenderer, info, Math.max(30, pw - 230 - 78)), ix, fy + 5, DIM, false);
+        int ix = px + 292;
+        Ui.text(c, textRenderer, Ui.fit(textRenderer, info, Math.max(30, pw - 292 - 78)), ix, fy + 5, DIM, false);
     }
 
-    private void card(DrawContext c, int mx, int my, Row r, int x, int y, int acc) {
+    private long openAt = System.currentTimeMillis();
+    private int lastCat = -1;
+    private final float[] hv = new float[512];
+
+    private void card(DrawContext c, int mx, int my, Row r, int x, int y, int acc, int ci) {
         boolean eq = equipped(r.type, r.idx), foc = r.type == focusType && r.idx == focusIdx;
         boolean hov = Gfx.in(mx, my, x, y, CW, CH) && Gfx.in(mx, my, gx, gy, gw, gh);
+        int hi = Math.min(hv.length - 1, ci);
+        hv[hi] += ((hov ? 1f : 0f) - hv[hi]) * 0.3f;
+        y -= Math.round(hv[hi] * 2f);
         int base = 0xFF000000 | Theme.card();
         if (foc) {
             Gfx.rrect(c, x - 2, y - 2, CW + 4, CH + 4, (acc & 0xFFFFFF) | 0x30000000, true);
@@ -525,25 +542,13 @@ public class SkinScreen extends Screen {
             sy += 26;
         }
 
-        // kartlar
+        // kartlar: tıklama bırakınca işlenir (sürükleyerek kaydırmak için)
         if (Gfx.in(mx, my, gx, gy, gw, gh)) {
-            int cols = cols();
-            for (int i = 0; i < rows.size(); i++) {
-                int x = gx + (i % cols) * (CW + GAP), y = gy + (i / cols) * (CH + GAP) - scroll;
-                if (!Gfx.in(mx, my, x, y, CW, CH)) continue;
-                Row r = rows.get(i);
-                if (r.idx > 0 && Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11)) {
-                    String k = favKey(r);
-                    if (!favs.remove(k)) favs.add(k);
-                    saveFavs();
-                    return true;
-                }
-                focusType = r.type;
-                focusIdx = r.idx;
-                if (r.type == 2 && r.idx > 0) colorSel = Cosmetics.S[r.idx - 1].value > 0 ? Cosmetics.S[r.idx - 1].value : Cosmetics.DEF[r.idx - 1];
-                if (r.type != 2 || doubled) equip(r.type, r.idx);
-                return true;
-            }
+            pressGrid = true;
+            dragMoved = false;
+            pressX = mx;
+            pressY = my;
+            pressDoubled = doubled;
             return true;
         }
 
@@ -602,13 +607,59 @@ public class SkinScreen extends Screen {
             equip(0, m.sSkin.value);
             return true;
         }
+        if (Gfx.in(mx, my, px + 228, fy, 58, 18)) {
+            for (Setting cs : Cosmetics.S) cs.value = 0;
+            m.applyNow(MinecraftClient.getInstance());
+            Profiles.save();
+            note = "Kozmetikler çıkarıldı";
+            return true;
+        }
         if (Gfx.in(mx, my, px + pw - 8 - 62, fy, 62, 18)) { close(); return true; }
         return true;
+    }
+
+    private boolean pressGrid, dragMoved, pressDoubled;
+    private double pressX, pressY;
+
+    private void cardClick(double mx, double my, boolean doubled) {
+        int cols = cols();
+        for (int i = 0; i < rows.size(); i++) {
+            int x = gx + (i % cols) * (CW + GAP), y = gy + (i / cols) * (CH + GAP) - scroll;
+            if (!Gfx.in(mx, my, x, y, CW, CH)) continue;
+            Row r = rows.get(i);
+            if (r.idx > 0 && Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11)) {
+                String k = favKey(r);
+                if (!favs.remove(k)) favs.add(k);
+                saveFavs();
+                return;
+            }
+            focusType = r.type;
+            focusIdx = r.idx;
+            if (r.type == 2 && r.idx > 0) colorSel = Cosmetics.S[r.idx - 1].value > 0 ? Cosmetics.S[r.idx - 1].value : Cosmetics.DEF[r.idx - 1];
+            if (r.type != 2 || doubled) equip(r.type, r.idx);
+            return;
+        }
+    }
+
+    @Override
+    public boolean mouseReleased(Click click) {
+        if (pressGrid) {
+            pressGrid = false;
+            if (!dragMoved) { layout(); rebuild(); cardClick(click.x(), click.y(), pressDoubled); }
+            return true;
+        }
+        return super.mouseReleased(click);
     }
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
         layout();
+        if (pressGrid) {
+            scroll -= (int) dy;
+            if (scroll < 0) scroll = 0;
+            if (Math.abs(click.x() - pressX) + Math.abs(click.y() - pressY) > 5) dragMoved = true;
+            return true;
+        }
         if (Gfx.in(click.x(), click.y(), px + pw - 8 - prevW, gy - 2, prevW, gh + 4)) {
             rot += (float) dx * 1.4f;
             lastDrag = System.currentTimeMillis();
