@@ -185,6 +185,7 @@ public class SkinScreen extends Screen {
         int acc = 0xFF000000 | Mods.accent();
         Gfx.rrect(c, px + 12, py + 10, 2, 11, acc, false);
         Ui.bold(c, textRenderer, "Dolap", px + 19, py + 11, TEXT);
+        c.fill(px + 8, py + HEAD - 3, px + pw - 8, py + HEAD - 2, (acc & 0xFFFFFF) | 0x55000000);
         if (m == null) return;
         rebuild();
 
@@ -208,6 +209,12 @@ public class SkinScreen extends Screen {
             Gfx.rrect(c, px + 8, sy, sideW, 22, bg, true);
             if (sel) Gfx.rrect(c, px + 8, sy + 4, 2, 14, acc, false);
             Ui.text(c, textRenderer, CATS[i], px + 15, sy + 7, sel ? TEXT : DIM, false);
+            int worn = i == 0 ? (m.sSkin.value > 0 ? 1 : 0) : i == 1 ? (m.sCape.value > 0 ? 1 : 0) : 0;
+            if (i == 2 || i == 3) for (int k = 0; k < Cosmetics.ALL.length; k++) if (Cosmetics.ALL[k].cat() == i - 2 && Cosmetics.S[k].value > 0) worn++;
+            if (worn > 0) {
+                Gfx.rrect(c, px + 8 + sideW - 14, sy + 7, 8, 8, 0xFF3DDC84, true);
+                Ui.center(c, textRenderer, String.valueOf(worn), px + 8 + sideW - 10, sy + 7, 0xFF08210F, false);
+            }
             sy += 26;
         }
         Ui.text(c, textRenderer, m.files.size() + " skin", px + 10, py + ph - FOOT - 22, 0xFF5A6070, false);
@@ -250,7 +257,13 @@ public class SkinScreen extends Screen {
         boolean eq = equipped(r.type, r.idx), foc = r.type == focusType && r.idx == focusIdx;
         boolean hov = Gfx.in(mx, my, x, y, CW, CH) && Gfx.in(mx, my, gx, gy, gw, gh);
         int base = 0xFF000000 | Theme.card();
-        Gfx.rrect(c, x, y, CW, CH, hov ? Anim.mix(base, 0xFFFFFFFF, 0.10f) : foc ? Anim.mix(base, acc, 0.22f) : base, true);
+        if (foc) {
+            Gfx.rrect(c, x - 2, y - 2, CW + 4, CH + 4, (acc & 0xFFFFFF) | 0x30000000, true);
+            Gfx.rrect(c, x - 1, y - 1, CW + 2, CH + 2, (acc & 0xFFFFFF) | 0x55000000, true);
+        }
+        Gfx.rrect(c, x, y, CW, CH, base, true);
+        int topc = hov ? Anim.mix(base, 0xFFFFFFFF, 0.16f) : foc ? Anim.mix(base, acc, 0.30f) : Anim.mix(base, 0xFFFFFFFF, 0.05f);
+        Gfx.vgrad(c, x + 1, y + 1, CW - 2, CH - 2, topc, Anim.mix(base, 0xFF000000, 0.28f));
         Gfx.border(c, x, y, CW, CH, foc ? acc : eq ? Anim.mix(base, acc, 0.6f) : 0xFF000000 | Theme.line());
         int tcx = x + CW / 2;
         if (r.idx == 0) {
@@ -270,7 +283,15 @@ public class SkinScreen extends Screen {
             else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
         }
         Ui.center(c, textRenderer, Ui.fit(textRenderer, r.label, CW - 4), tcx, y + CH - 11, eq || foc ? TEXT : DIM, false);
-        if (eq) c.fill(x + 3, y + 3, x + 7, y + 7, acc);
+        if (eq) {
+            Gfx.rrect(c, x + 3, y + 3, 11, 11, acc, true);
+            int w = 0xFFFFFFFF;
+            c.fill(x + 5, y + 8, x + 6, y + 9, w);
+            c.fill(x + 6, y + 9, x + 7, y + 10, w);
+            c.fill(x + 7, y + 8, x + 8, y + 9, w);
+            c.fill(x + 8, y + 7, x + 9, y + 8, w);
+            c.fill(x + 9, y + 6, x + 10, y + 7, w);
+        }
         if (r.idx > 0) {
             boolean fav = favs.contains(favKey(r));
             if (fav || hov) Gfx.heart(c, x + CW - 10, y + 3, fav ? 0xFFFF5470 : 0x80FFFFFF);
@@ -285,7 +306,10 @@ public class SkinScreen extends Screen {
     private void draw3d(DrawContext c, int x1, int y1, int x2, int y2) {
         var mc = MinecraftClient.getInstance();
         var p = mc.player;
-        if (p == null) return;
+        if (p == null) {
+            drawNoWorld(c, x1, y1, x2, y2);
+            return;
+        }
         if (System.currentTimeMillis() - lastDrag > 2000) rot = (System.currentTimeMillis() % 7200) / 7200f * 360f;
         try {
             var r = mc.getEntityRenderDispatcher().getRenderer(p);
@@ -314,6 +338,43 @@ public class SkinScreen extends Screen {
 
     private String err = "";
 
+    /** Dünya yokken (ana menü): oyuncu nesnesi olmadan, elle kurulan render durumuyla çizer. */
+    private void drawNoWorld(DrawContext c, int x1, int y1, int x2, int y2) {
+        var mc = MinecraftClient.getInstance();
+        if (System.currentTimeMillis() - lastDrag > 2000) rot = (System.currentTimeMillis() % 7200) / 7200f * 360f;
+        try {
+            java.util.UUID id = java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + mc.getSession().getUsername()).getBytes());
+            Object tex = Extra4.override(Extra4.PREVIEW, net.minecraft.client.util.DefaultSkinHelper.getSkinTextures(id));
+            var ps = new net.minecraft.client.render.entity.state.PlayerEntityRenderState();
+            ps.entityType = net.minecraft.entity.EntityType.PLAYER;
+            ps.id = Cosmetics.PREVIEW_ID;
+            ps.skinTextures = (net.minecraft.entity.player.SkinTextures) tex;
+            ps.bodyYaw = 180f + rot;
+            ps.relativeHeadYaw = 0f;
+            ps.pitch = 0f;
+            ps.light = 15728880;
+            ps.width = 0.6f;
+            ps.height = 1.8f;
+            ps.standingEyeHeight = 1.62f;
+            ps.age = System.currentTimeMillis() / 50f;
+            ps.hatVisible = true;
+            ps.jacketVisible = true;
+            ps.leftSleeveVisible = true;
+            ps.rightSleeveVisible = true;
+            ps.leftPantsLegVisible = true;
+            ps.rightPantsLegVisible = true;
+            ps.capeVisible = true;
+            float size = (y2 - y1) * 0.43f;
+            org.joml.Quaternionf cam = new org.joml.Quaternionf();
+            org.joml.Quaternionf q = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+            org.joml.Vector3f t = new org.joml.Vector3f(0f, 0.9f + 0.0625f, 0f);
+            c.addEntity(ps, size, t, q, cam, x1, y1, x2, y2);
+            err = "";
+        } catch (Throwable ex) {
+            err = ex.getClass().getSimpleName();
+        }
+    }
+
     private void preview(DrawContext c, int mx, int my, int acc) {
         var m = mod();
         int x = px + pw - 8 - prevW, y = gy - 2, h = gh + 4;
@@ -329,6 +390,13 @@ public class SkinScreen extends Screen {
 
         int btnH = 18;
         int areaH = h - (cos ? 84 : 66);
+        for (int k = 0; k < 4; k++) {
+            int in = 4 + k * 9;
+            Gfx.rrect(c, x + in, y + in, prevW - in * 2, Math.max(8, areaH - in), (acc & 0xFFFFFF) | ((0x10 + k * 0x09) << 24), true);
+        }
+        int pcx = x + prevW / 2, pfy = y + 3 + areaH * 55 / 100 + areaH * 39 / 100;
+        Gfx.rrect(c, pcx - 36, pfy - 1, 72, 8, 0x55000000, true);
+        Gfx.rrect(c, pcx - 28, pfy + 1, 56, 4, (acc & 0xFFFFFF) | 0x66000000, true);
         draw3d(c, x + 3, y + 3, x + prevW - 3, y + 3 + areaH);
         if (!err.isEmpty()) Ui.center(c, textRenderer, Ui.fit(textRenderer, "3B: " + err, prevW - 6), x + prevW / 2, y + areaH - 8, 0xFFE05050, false);
 
@@ -353,11 +421,13 @@ public class SkinScreen extends Screen {
             }
         } else if (focusIdx > 0) {
             boolean fav = favs.contains(favKey(new Row(focusType, focusIdx, fe, fe == null ? "" : fe.label)));
-            String fl = fav ? "♥ Favoride" : "♡ Favori";
+            String fl = fav ? "Favoride" : "Favori";
             int fy = by - btnH - 3;
             boolean fh = Gfx.in(mx, my, x + 6, fy, prevW - 12, btnH);
             Gfx.rrect(c, x + 6, fy, prevW - 12, btnH, Anim.mix(0xFF000000 | Theme.btn(), 0xFFFFFFFF, fh ? 0.12f : 0f), true);
-            Ui.center(c, textRenderer, fl, x + prevW / 2, fy + 5, fav ? 0xFFFF5470 : TEXT, false);
+            int tw = Ui.sw(textRenderer, fl), hx = x + prevW / 2 - (tw + 11) / 2;
+            Gfx.heart(c, hx, fy + 6, fav ? 0xFFFF5470 : 0x99FFFFFF);
+            Ui.text(c, textRenderer, fl, hx + 11, fy + 5, fav ? 0xFFFF5470 : TEXT, false);
         }
     }
 

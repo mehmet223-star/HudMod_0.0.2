@@ -109,12 +109,15 @@ final class Extra4 {
     private static boolean failed;
 
     /** Orijinal skin kaydını (record) kopyalayıp ana dokuyu, pelerini ve istenirse kol tipini değiştirir. */
+    /** Dünya yokken (ana menü) Dolap önizlemesi için sahte "oyuncu" kimliği. */
+    static final Object PREVIEW = new Object();
+
     static Object override(Object self, Object orig) {
-        Extra12.capture(self, orig);
+        if (self != PREVIEW) Extra12.capture(self, orig);
         if (orig == null || failed || skin == null || !skin.active) return orig;
         if (!skin.loaded && !skin.capeLoaded) return orig;
         var mc = MinecraftClient.getInstance();
-        if (self != mc.player) return orig;
+        if (self != mc.player && self != PREVIEW) return orig;
         try {
             Class<?> k = orig.getClass();
             if (!k.isRecord()) return orig;
