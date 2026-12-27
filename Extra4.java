@@ -33,6 +33,7 @@ final class Extra4 {
         skin.isNew = true;
         Mods.add(skin.at(0, 0, 0, 0), false);
         SkinUrls.start();
+        try { CosFeature.register(); } catch (Throwable ignored) {}
     }
 
     static Path dir(String sub) {
@@ -194,7 +195,6 @@ final class Extra4 {
                 img.close();
                 return (cape ? "Pelerin 64x32 (veya 128x64)" : "Skin 64x64") + " olmalı (bu " + w + "x" + h + ")";
             }
-            if (!cape) Cosmetics.apply(img);
             NativeImage ely = cape ? elytraFrom(img) : null;
             Object tex = makeTexture(img);
             var tm = mc.getTextureManager();
@@ -328,7 +328,7 @@ final class Extra4 {
                 loadedKey = "";
             } else {
                 Entry p = files.get(i - 1);
-                String key = p.key() + Cosmetics.sig();
+                String key = p.key();
                 if (!key.equals(loadedKey)) {
                     loadedKey = key;
                     String err = loadTexture(mc, p, TEX_ID, false);

@@ -22,7 +22,7 @@ import java.util.Set;
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
-    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Vücut", "Favoriler"};
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Favoriler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
     /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin, 2 = kozmetik; idx 0 = "kapalı". */
@@ -61,17 +61,6 @@ public class SkinScreen extends Screen {
         focusType = m.sSkin.value == 0 && m.sCape.value > 0 ? 1 : 0;
         focusIdx = focusType == 0 ? m.sSkin.value : m.sCape.value;
         sig = "";
-    }
-
-    private static BufferedImage dummy;
-
-    /** Skin seçili değilken önizlemede kullanılan nötr gri figür. */
-    private static BufferedImage dummy() {
-        if (dummy != null) return dummy;
-        BufferedImage d = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) d.setRGB(x, y, 0xFF5B6678);
-        for (int y = 8; y < 16; y++) for (int x = 8; x < 16; x++) d.setRGB(x, y, 0xFF8A93A3);
-        return dummy = d;
     }
 
     // ---------- favoriler ----------
@@ -160,7 +149,11 @@ public class SkinScreen extends Screen {
     @Override public void renderBackground(DrawContext c, int mx, int my, float delta) {}
 
     @Override
+    public void removed() { Cosmetics.previewIdx = 0; }
+
+    @Override
     public void close() {
+        Cosmetics.previewIdx = 0;
         Profiles.save();
         MinecraftClient.getInstance().setScreen(parent);
     }
@@ -263,16 +256,8 @@ public class SkinScreen extends Screen {
         if (r.idx == 0) {
             Ui.center(c, textRenderer, "—", tcx, y + 22, DIM, false);
         } else if (r.type == 2) {
-            var cc = Cosmetics.ALL[r.idx - 1];
             int cv = Cosmetics.S[r.idx - 1].value;
-            BufferedImage im = cosThumb(r.idx - 1, cv > 0 ? cv : 4);
-            if (cc.cat() == 0) {
-                part(c, im, 8, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
-                part(c, im, 40, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
-            } else {
-                part(c, im, 20, 20, 8, 12, 0, 0, 3, tcx - 12, y + 6);
-                part(c, im, 20, 36, 8, 12, 0, 0, 3, tcx - 12, y + 6);
-            }
+            Cosmetics.icon(c, r.idx - 1, tcx - 20, y + 6, 2, cv > 0 ? cv : 4);
         } else if (r.type == 0) {
             BufferedImage im = img(r.e, false);
             if (im != null) {
@@ -292,36 +277,31 @@ public class SkinScreen extends Screen {
         }
     }
 
-    private final Map<String, BufferedImage> cosCache = new java.util.HashMap<>();
+    private float rot;
+    private long lastDrag;
+    private boolean dragging;
 
-    private BufferedImage cosThumb(int idx, int col) {
-        return cosCache.computeIfAbsent(idx + ":" + col, k -> {
-            BufferedImage b = copy(dummy());
-            Cosmetics.applyOne(b, idx, col);
-            return b;
-        });
-    }
-
-    private static BufferedImage copy(BufferedImage src) {
-        BufferedImage b = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) b.setRGB(x, y, src.getRGB(x, y));
-        return b;
-    }
-
-    private String compSig = "";
-    private BufferedImage compImg;
-
-    /** Skin + açık kozmetikler (+ seçili ama kapalı olan kozmetik) birleşik önizleme görüntüsü. */
-    private BufferedImage composed(BufferedImage base, String baseKey) {
-        int fx = focusType == 2 && focusIdx > 0 && Cosmetics.S[focusIdx - 1].value == 0 ? focusIdx : 0;
-        String k = baseKey + Cosmetics.sig() + "|" + fx + "|" + colorSel;
-        if (k.equals(compSig) && compImg != null) return compImg;
-        BufferedImage b = copy(base);
-        int[] extra = new int[Cosmetics.ALL.length];
-        if (fx > 0) extra[fx - 1] = colorSel;
-        Cosmetics.apply(b, extra);
-        compSig = k;
-        return compImg = b;
+    /** Gerçek oyuncu modelini (skin, pelerin, kozmetikler dahil) 3B olarak çizer. */
+    private void draw3d(DrawContext c, int x1, int y1, int x2, int y2) {
+        var mc = MinecraftClient.getInstance();
+        var p = mc.player;
+        if (p == null) return;
+        if (System.currentTimeMillis() - lastDrag > 2000) rot = (System.currentTimeMillis() % 7200) / 7200f * 360f;
+        try {
+            var r = mc.getEntityRenderDispatcher().getRenderer(p);
+            var st = r.getAndUpdateRenderState(p, 1.0f);
+            if (st instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState ls) {
+                ls.bodyYaw = 180f + rot;
+                ls.relativeHeadYaw = 0f;
+                ls.pitch = 0f;
+                ls.deathTime = 0f;
+            }
+            float size = (y2 - y1) * 0.43f;
+            org.joml.Quaternionf cam = new org.joml.Quaternionf();
+            org.joml.Quaternionf q = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+            org.joml.Vector3f t = new org.joml.Vector3f(0f, p.getHeight() / 2f + 0.0625f, 0f);
+            c.addEntity(st, size / p.getScale(), t, q, cam, x1, y1, x2, y2);
+        } catch (Throwable ignored) {}
     }
 
     private void preview(DrawContext c, int mx, int my, int acc) {
@@ -333,31 +313,13 @@ public class SkinScreen extends Screen {
         Extra4.Entry fe = entry(focusType, focusIdx);
         Extra4.Entry se = focusType == 0 ? fe : entry(0, m.sSkin.value);
         Extra4.Entry ce = focusType == 1 ? fe : entry(1, m.sCape.value);
-        BufferedImage skinImg = img(se, false), capeImg = img(ce, true);
         boolean cos = focusType == 2;
-        BufferedImage base = skinImg == null ? dummy() : skinImg;
-        skinImg = composed(base, skinImg == null ? "d" : se.key());
+        Cosmetics.previewIdx = cos ? focusIdx : 0;
+        Cosmetics.previewCol = colorSel;
 
         int btnH = 18;
         int areaH = h - (cos ? 84 : 66);
-        int s = Math.max(2, Math.min(6, Math.min(areaH / 32, (prevW - 12) / 16)));
-        int ox = x + (prevW - 16 * s) / 2, oy = y + 6 + (areaH - 32 * s) / 2;
-        if (skinImg != null) {
-            double ang = (System.currentTimeMillis() % 4800) / 4800.0 * Math.PI * 2;
-            float cs = (float) Math.cos(ang);
-            var mm = c.getMatrices();
-            float cx = x + prevW / 2f;
-            mm.pushMatrix();
-            mm.translate(cx, 0f);
-            mm.scale(Math.max(0.12f, Math.abs(cs)), 1f);
-            mm.translate(-cx, 0f);
-            figure(c, skinImg, capeImg, ox, oy, s, cs < 0);
-            mm.popMatrix();
-        } else if (capeImg != null) {
-            figure(c, null, capeImg, ox, oy, s, true);
-        } else {
-            Ui.center(c, textRenderer, "Skin seçilmedi", x + prevW / 2, y + areaH / 2, DIM, false);
-        }
+        draw3d(c, x + 3, y + 3, x + prevW - 3, y + 3 + areaH);
 
         String name = cos ? (focusIdx > 0 ? Cosmetics.ALL[focusIdx - 1].name() : "") : fe == null ? (focusType == 0 ? "Kendi skinim" : "Pelerin yok") : fe.label;
         Ui.center(c, textRenderer, Ui.fit(textRenderer, name, prevW - 10), x + prevW / 2, y + h - (cos ? 66 : btnH * 2 + 20), TEXT, false);
@@ -498,7 +460,7 @@ public class SkinScreen extends Screen {
                 focusType = r.type;
                 focusIdx = r.idx;
                 if (r.type == 2 && r.idx > 0 && Cosmetics.S[r.idx - 1].value > 0) colorSel = Cosmetics.S[r.idx - 1].value;
-                if (doubled || r.idx == 0) equip(r.type, r.idx);
+                if (r.type != 2 || doubled) equip(r.type, r.idx);
                 return true;
             }
             return true;
@@ -561,6 +523,17 @@ public class SkinScreen extends Screen {
         }
         if (Gfx.in(mx, my, px + pw - 8 - 62, fy, 62, 18)) { close(); return true; }
         return true;
+    }
+
+    @Override
+    public boolean mouseDragged(Click click, double dx, double dy) {
+        layout();
+        if (Gfx.in(click.x(), click.y(), px + pw - 8 - prevW, gy - 2, prevW, gh + 4)) {
+            rot += (float) dx * 1.4f;
+            lastDrag = System.currentTimeMillis();
+            return true;
+        }
+        return super.mouseDragged(click, dx, dy);
     }
 
     @Override
