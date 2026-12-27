@@ -26,7 +26,7 @@ public class HudMod implements ClientModInitializer {
     public static long tick = 1;
     public static long tickNs = System.nanoTime();
     static KeyBinding openMenu;
-    public static KeyBinding kitEditKey, kitApplyKey, focusKey, clipKey, zoomKey, snapKey, wpKey, stopKey, stopResetKey, noteKey;
+    public static KeyBinding lockerKey, kitEditKey, kitApplyKey, focusKey, clipKey, zoomKey, snapKey, wpKey, stopKey, stopResetKey, noteKey;
 
     @Override
     public void onInitializeClient() {
@@ -39,6 +39,8 @@ public class HudMod implements ClientModInitializer {
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of("hudmod", "main"));
         openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.hudmod.editor", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
+        lockerKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hudmod.locker", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, cat));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.hudmod.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
         snapKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -111,6 +113,12 @@ public class HudMod implements ClientModInitializer {
 
         // Açılış animasyonu: ilk ana menüde bir kez oynar
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen instanceof net.minecraft.client.gui.screen.GameMenuScreen) {
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Rift Client"),
+                        b -> client.setScreen(new ModMenuScreen(null))).dimensions(4, 4, 84, 20).build());
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Dolap"),
+                        b -> client.setScreen(new SkinScreen(screen))).dimensions(4, 28, 84, 20).build());
+            }
             if (screen instanceof TitleScreen) {
                 Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Rift Client"),
                         b -> client.setScreen(new ModMenuScreen(null))).dimensions(4, 4, 84, 20).build());
@@ -180,6 +188,9 @@ public class HudMod implements ClientModInitializer {
         CpsTracker.poll(mc);
         if (tick % 10 == 0) FrameStats.compute();
         while (openMenu.wasPressed()) mc.setScreen(new ModMenuScreen(null));
+        while (lockerKey.wasPressed()) {
+            if (mc.currentScreen == null && mc.player != null) mc.setScreen(new SkinScreen(null));
+        }
         while (noteKey.wasPressed()) {
             if (mc.currentScreen == null && Extra3.notes != null) mc.setScreen(new ModMenuScreen(Extra3.notes, true));
         }

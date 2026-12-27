@@ -38,6 +38,9 @@ final class Cosmetics {
             new C("angel", "Melek Kanadı", 1), new C("dragon", "Ejderha Kanadı", 1),
             new C("backpack", "Sırt Çantası", 1)};
 
+    /** Her kozmetiğin varsayılan rengi (1 tabanlı palet indeksi). */
+    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3};
+
     static final Setting[] S = new Setting[ALL.length];
     private static final Identifier[] ID = new Identifier[ALL.length];
     private static final ModelPart[] PARTS = new ModelPart[ALL.length];
@@ -133,28 +136,30 @@ final class Cosmetics {
             }
             case "angel" -> {
                 for (int s = -1; s <= 1; s += 2) {
-                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 1, 2.5f, 0, 0, 0);
-                    float[] len = {11, 10, 9, 7, 5};
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 0.5f, 2.5f, 0, 0, 0);
+                    b(w, "sp", 1, s > 0 ? 0 : -13, -1, 0, 13, 1.6f, 1.2f);
+                    float[] len = {13, 12.5f, 11, 9, 7, 5};
                     for (int k = 0; k < len.length; k++) {
-                        float x = s > 0 ? 0 : -len[k];
-                        b(w, "f" + k, k % 2 == 0 ? 2 : 0, x, k * 2.1f, 0, len[k], 2, 1);
+                        float y = 0.4f + k * 2.0f;
+                        b(w, "f" + k, k % 2 == 1 ? 2 : 0, s > 0 ? 0 : -len[k], y, 0.1f, len[k], 2.2f, 0.9f);
+                        b(w, "t" + k, 3, s > 0 ? len[k] - 1 : -len[k], y, 0.05f, 1, 2.2f, 1.0f);
                     }
-                    b(w, "sp", 1, s > 0 ? 0 : -11, -1.5f, 0, 11, 1.5f, 1.2f);
                 }
             }
             case "dragon" -> {
                 for (int s = -1; s <= 1; s += 2) {
-                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 1, 2.5f, 0, 0, 0);
-                    b(w, "arm", 0, s > 0 ? 0 : -12, -1.5f, 0, 12, 1.5f, 1.2f);
-                    b(w, "mem", 1, s > 0 ? 1 : -11, 0, 0.3f, 10, 8, 0.5f);
-                    for (int k = 0; k < 5; k++) {
-                        float x = s > 0 ? 2 + k * 2 : -(4 + k * 2);
-                        b(w, "fn" + k, 0, x, k * 1.8f, 0, 2, 2, 1);
-                    }
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 0.5f, 2.5f, 0, 0, 0);
+                    b(w, "arm", 0, s > 0 ? 0 : -9, -1, 0, 9, 1.6f, 1.3f);
+                    float[] ang = {0.3f, 0.85f, 1.35f};
+                    float[] fl = {12, 10.5f, 8.5f};
                     for (int k = 0; k < 3; k++) {
-                        float x = s > 0 ? 2 + k * 2.6f : -(4 + k * 2.6f);
-                        b(w, "fm" + k, 0, x, k * 1.5f + 0.5f, 0, 2, 2, 1);
+                        ModelPartData f = box(w, "fg" + k, 0, 0, 0, 0, 0, 0, 0, s * 9f, -0.2f, 0.4f, 0, 0, s * ang[k]);
+                        b(f, "b", 0, s > 0 ? 0 : -fl[k], -0.5f, 0, fl[k], 1.1f, 0.9f);
                     }
+                    float[] mx = {0.5f, 1.5f, 2.5f};
+                    float[] mw = {9, 7.5f, 5.5f};
+                    for (int k = 0; k < 3; k++)
+                        b(w, "m" + k, 1, s > 0 ? mx[k] : -(mx[k] + mw[k]), 0.6f + k * 3f, 0.45f, mw[k], 3, 0.3f);
                 }
             }
             case "backpack" -> {
@@ -197,10 +202,13 @@ final class Cosmetics {
     private static void animate(int i, ModelPart root, double sec) {
         String id = ALL[i].id;
         if (id.equals("angel") || id.equals("dragon")) {
-            float a = (id.equals("angel") ? 0.42f : 0.55f) + 0.13f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8));
+            float a = (id.equals("angel") ? 0.45f : 0.55f) + 0.13f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8));
+            float lift = 0.28f + 0.06f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8) + 0.8);
             try {
                 root.getChild("wr").yaw = -a;
                 root.getChild("wl").yaw = a;
+                root.getChild("wr").roll = -lift;
+                root.getChild("wl").roll = lift;
             } catch (Throwable ignored) {}
         }
     }

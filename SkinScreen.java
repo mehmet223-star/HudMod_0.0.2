@@ -257,7 +257,7 @@ public class SkinScreen extends Screen {
             Ui.center(c, textRenderer, "—", tcx, y + 22, DIM, false);
         } else if (r.type == 2) {
             int cv = Cosmetics.S[r.idx - 1].value;
-            Cosmetics.icon(c, r.idx - 1, tcx - 20, y + 6, 2, cv > 0 ? cv : 4);
+            Cosmetics.icon(c, r.idx - 1, tcx - 16, y + 8, 2, cv > 0 ? cv : Cosmetics.DEF[r.idx - 1]);
         } else if (r.type == 0) {
             BufferedImage im = img(r.e, false);
             if (im != null) {
@@ -301,8 +301,18 @@ public class SkinScreen extends Screen {
             org.joml.Quaternionf q = new org.joml.Quaternionf().rotateZ((float) Math.PI);
             org.joml.Vector3f t = new org.joml.Vector3f(0f, p.getHeight() / 2f + 0.0625f, 0f);
             c.addEntity(st, size / p.getScale(), t, q, cam, x1, y1, x2, y2);
-        } catch (Throwable ignored) {}
+            err = "";
+        } catch (Throwable ex) {
+            err = ex.getClass().getSimpleName();
+            try {
+                float cx = (x1 + x2) / 2f;
+                net.minecraft.client.gui.screen.ingame.InventoryScreen.drawEntity(c, x1, y1, x2, y2, (int) ((y2 - y1) * 0.43f), 0.0625f,
+                        cx + (float) Math.sin(Math.toRadians(rot)) * 50f, (y1 + y2) / 2f - 20f, p);
+            } catch (Throwable ignored) {}
+        }
     }
+
+    private String err = "";
 
     private void preview(DrawContext c, int mx, int my, int acc) {
         var m = mod();
@@ -320,6 +330,7 @@ public class SkinScreen extends Screen {
         int btnH = 18;
         int areaH = h - (cos ? 84 : 66);
         draw3d(c, x + 3, y + 3, x + prevW - 3, y + 3 + areaH);
+        if (!err.isEmpty()) Ui.center(c, textRenderer, Ui.fit(textRenderer, "3B: " + err, prevW - 6), x + prevW / 2, y + areaH - 8, 0xFFE05050, false);
 
         String name = cos ? (focusIdx > 0 ? Cosmetics.ALL[focusIdx - 1].name() : "") : fe == null ? (focusType == 0 ? "Kendi skinim" : "Pelerin yok") : fe.label;
         Ui.center(c, textRenderer, Ui.fit(textRenderer, name, prevW - 10), x + prevW / 2, y + h - (cos ? 66 : btnH * 2 + 20), TEXT, false);
@@ -459,7 +470,7 @@ public class SkinScreen extends Screen {
                 }
                 focusType = r.type;
                 focusIdx = r.idx;
-                if (r.type == 2 && r.idx > 0 && Cosmetics.S[r.idx - 1].value > 0) colorSel = Cosmetics.S[r.idx - 1].value;
+                if (r.type == 2 && r.idx > 0) colorSel = Cosmetics.S[r.idx - 1].value > 0 ? Cosmetics.S[r.idx - 1].value : Cosmetics.DEF[r.idx - 1];
                 if (r.type != 2 || doubled) equip(r.type, r.idx);
                 return true;
             }
