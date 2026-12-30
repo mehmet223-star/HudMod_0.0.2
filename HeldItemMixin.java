@@ -21,7 +21,7 @@ public class HeldItemMixin {
     private void hudmod$hand(AbstractClientPlayerEntity player, float tickProgress, float pitch, Hand hand, float swingProgress,
                              ItemStack item, float equipProgress, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, CallbackInfo ci) {
         boolean right = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT);
-        ModHooks.viewmodel(matrices, right);
+        ModHooks.handTransform(matrices, player, tickProgress, right, hand == Hand.MAIN_HAND, item.isEmpty());
     }
 
     @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), index = 5, argsOnly = true, require = 0)
@@ -32,5 +32,11 @@ public class HeldItemMixin {
     @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), index = 7, argsOnly = true, require = 0)
     private float hudmod$equip(float equipProgress) {
         return ModHooks.viewEquip(equipProgress);
+    }
+
+    /** Vuruş Animasyonu: seçili stil vanilla sallamanın yerine geçer. */
+    @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true, require = 0)
+    private void hudmod$swingAnim(MatrixStack matrices, Arm arm, float swingProgress, CallbackInfo ci) {
+        if (ModHooks.swingAnim(matrices, arm == Arm.RIGHT, swingProgress)) ci.cancel();
     }
 }

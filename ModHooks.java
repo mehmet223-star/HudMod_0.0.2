@@ -96,9 +96,28 @@ public final class ModHooks {
         return Extra4.override(self, orig);
     }
 
-    public static void viewmodel(net.minecraft.client.util.math.MatrixStack m, boolean right) { ViewModel.apply(m, right); }
+    /** El Pozu + 3B El: eşya çizilmeden önce uygulanır. */
+    public static void handTransform(net.minecraft.client.util.math.MatrixStack m, net.minecraft.client.network.AbstractClientPlayerEntity p,
+                                     float tp, boolean right, boolean main, boolean empty) {
+        if (Extra13.pose != null && Extra13.pose.active) Extra13.pose.apply(m, right, main, empty);
+        if (Extra13.hand3d != null && Extra13.hand3d.active) Extra13.hand3d.apply(m, p, tp, main);
+    }
 
-    public static float viewSwing(float p) { return ViewModel.swing(p); }
+    public static float viewSwing(float p) {
+        return Extra13.swing != null && Extra13.swing.active ? Extra13.swing.speed(p) : p;
+    }
 
-    public static float viewEquip(float e) { return ViewModel.equip(e); }
+    public static float viewEquip(float e) {
+        return Extra13.swing != null && Extra13.swing.active ? Extra13.swing.equip(e) : e;
+    }
+
+    /** true: vanilla sallama atlanır, Vuruş Animasyonu uygulanmıştır. */
+    public static boolean swingAnim(net.minecraft.client.util.math.MatrixStack m, boolean right, float p) {
+        return Extra13.swing != null && Extra13.swing.active && Extra13.swing.swing(m, right, p);
+    }
+
+    /** Özel FOV: dünya (changing) ve el FOV'unu belirler. */
+    public static float fov(float orig, boolean changing) {
+        return Extra13.fov != null && Extra13.fov.active ? Extra13.fov.fov(orig, changing) : orig;
+    }
 }

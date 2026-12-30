@@ -34,7 +34,7 @@ final class Cosmetics {
     /** Dolap ekranındaki önizleme oyuncusunun sahte kimliği (dünya yokken). */
     static final int PREVIEW_ID = -7771;
 
-    /** cat 0 = başlık, 1 = sırt. */
+    /** cat 0 = başlık, 1 = sırt, 2 = çevre (etrafında süzülenler). */
     record C(String id, String name, int cat) {}
 
     static final C[] ALL = {
@@ -48,10 +48,14 @@ final class Cosmetics {
             new C("cowboy", "Kovboy Şapkası", 0), new C("flowers", "Çiçek Tacı", 0),
             new C("antenna", "Anten", 0),
             new C("foxtail", "Tilki Kuyruğu", 1), new C("jetpack", "Jetpack", 1),
-            new C("sword", "Sırt Kılıcı", 1)};
+            new C("sword", "Sırt Kılıcı", 1),
+            new C("orbs", "Süzülen Kristaller", 2), new C("cubes", "Süzülen Küpler", 2),
+            new C("runes", "Süzülen Rünler", 2)};
 
     /** Her kozmetiğin varsayılan rengi (1 tabanlı palet indeksi). */
-    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2};
+    private static final int RELICS = 5;
+
+    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4};
 
     static final Setting[] S = new Setting[ALL.length];
     private static final Identifier[] ID = new Identifier[ALL.length];
@@ -274,6 +278,33 @@ final class Cosmetics {
                 b(g, "gr", 1, -0.5f, 5, -0.1f, 1, 3, 0.8f);
                 b(g, "pm", 3, -0.8f, 8, -0.2f, 1.6f, 1, 1.2f);
             }
+            case "orbs" -> {
+                for (int k = 0; k < RELICS; k++) {
+                    ModelPartData o = box(r, "o" + k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                    b(o, "c", 0, -1.5f, -3.5f, -1.5f, 3, 7, 3);
+                    box(o, "d", 2, -1.5f, -3, -1.5f, 3, 6, 3, 0, 0, 0, 0, 0.785f, 0);
+                    b(o, "t", 3, -1, -5.2f, -1, 2, 1.7f, 2);
+                    b(o, "u", 3, -1, 3.5f, -1, 2, 1.7f, 2);
+                }
+            }
+            case "cubes" -> {
+                for (int k = 0; k < RELICS; k++) {
+                    ModelPartData o = box(r, "o" + k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                    b(o, "c", 0, -2, -2, -2, 4, 4, 4);
+                    box(o, "i", 2, -1.5f, -1.5f, -1.5f, 3, 3, 3, 0, 0, 0, 0.785f, 0.785f, 0);
+                    b(o, "k", 3, -0.7f, -0.7f, -2.3f, 1.4f, 1.4f, 0.4f);
+                }
+            }
+            case "runes" -> {
+                for (int k = 0; k < RELICS; k++) {
+                    ModelPartData o = box(r, "o" + k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                    b(o, "s", 1, -1.8f, -3, -0.6f, 3.6f, 6, 1.2f);
+                    b(o, "g1", 3, -0.5f, -2, -0.75f, 1, 4, 0.3f);
+                    b(o, "g2", 3, -1.2f, -0.5f, -0.75f, 2.4f, 1, 0.3f);
+                    b(o, "g3", 3, -0.5f, -2, 0.45f, 1, 4, 0.3f);
+                    b(o, "e", 0, -2.2f, -3.4f, -0.3f, 4.4f, 0.6f, 0.6f);
+                }
+            }
             default -> {}
         }
         return TexturedModelData.of(md, 128, 128).createModel();
@@ -304,6 +335,19 @@ final class Cosmetics {
 
     private static void animate(int i, ModelPart root, double sec) {
         String id = ALL[i].id;
+        if (ALL[i].cat == 2) {
+            try {
+                float spin = id.equals("runes") ? 0f : 1f;
+                for (int k = 0; k < RELICS; k++) {
+                    double a = sec * (id.equals("cubes") ? 1.5 : 1.1) + k * Math.PI * 2 / RELICS;
+                    float rad = id.equals("runes") ? 15f : 13.5f;
+                    ModelPart o = root.getChild("o" + k);
+                    o.setOrigin((float) Math.cos(a) * rad, 5f + 2.4f * (float) Math.sin(sec * 2.0 + k * 1.3), (float) Math.sin(a) * rad);
+                    o.yaw = (float) (sec * 2.2 * spin + k) + (spin == 0f ? (float) (-a + Math.PI / 2) : 0f);
+                    if (id.equals("cubes")) o.pitch = (float) (sec * 1.3 + k);
+                }
+            } catch (Throwable ignored) {}
+        }
         try {
             if (id.equals("foxtail")) root.getChild("tail").yaw = (float) Math.sin(sec * 2.6) * 0.2f;
             if (id.equals("jetpack")) {
@@ -374,6 +418,9 @@ final class Cosmetics {
             case "foxtail" -> r = new int[][]{{3, 10, 4, 3, 0}, {6, 7, 4, 4, 0}, {9, 3, 4, 5, 0}, {10, 1, 3, 3, 3}};
             case "jetpack" -> r = new int[][]{{3, 3, 4, 9, 0}, {9, 3, 4, 9, 0}, {3, 3, 4, 1, 3}, {9, 3, 4, 1, 3}, {3, 12, 4, 1, 1}, {9, 12, 4, 1, 1}, {4, 13, 2, 2, 3}, {10, 13, 2, 2, 3}, {7, 5, 2, 3, 1}};
             case "sword" -> r = new int[][]{{10, 1, 2, 2, 2}, {9, 3, 2, 2, 2}, {8, 5, 2, 2, 2}, {7, 7, 2, 2, 2}, {4, 9, 5, 1, 3}, {5, 10, 2, 2, 1}, {4, 12, 2, 1, 3}};
+            case "orbs" -> r = new int[][]{{7, 1, 2, 2, 3}, {6, 3, 4, 2, 0}, {5, 5, 6, 3, 0}, {6, 8, 4, 2, 0}, {7, 10, 2, 2, 3}, {7, 3, 2, 7, 2}, {1, 8, 2, 2, 0}, {13, 4, 2, 2, 0}};
+            case "cubes" -> r = new int[][]{{4, 4, 5, 5, 0}, {5, 5, 3, 3, 2}, {10, 8, 4, 4, 0}, {11, 9, 2, 2, 2}, {2, 10, 3, 3, 0}};
+            case "runes" -> r = new int[][]{{3, 3, 4, 8, 1}, {4, 5, 2, 1, 3}, {5, 4, 0, 0, 3}, {10, 5, 4, 8, 1}, {11, 7, 2, 1, 3}, {5, 7, 1, 3, 3}, {12, 6, 1, 3, 3}};
             default -> r = new int[][]{{4, 3, 8, 10, 0}, {4, 3, 8, 3, 1}, {5, 3, 1, 10, 3}, {10, 3, 1, 10, 3}, {7, 7, 2, 2, 3}};
         }
         for (int[] q : r) c.fill(x + q[0] * s, y + q[1] * s, x + (q[0] + q[2]) * s, y + (q[1] + q[3]) * s, pal[q[4]]);

@@ -227,7 +227,7 @@ final class Mods {
         Extra10.init();
         Extra11.init();
         Extra12.init();
-        ViewModel.init();
+        Extra13.init();
         describe();
     }
 
@@ -450,6 +450,9 @@ final class Mods {
         }
     }
 
+    /** Zoom açıkken FOV'un normale oranı (1 = zoom yok). */
+    static float zoomFactor() { return ZoomMod.zf; }
+
     // ================= Zoom =================
     /** FOV çarpanı GameRendererMixin içinden ModHooks.fovMul() ile okunur. */
     static final class ZoomMod extends Mod {
@@ -502,6 +505,7 @@ final class Mods {
         private static java.lang.reflect.Field vf;
         private int origFov = -1;
         private boolean applied;
+        static volatile float zf = 1f;
 
         /** FOV seçeneğinin değerini doğrulamayı atlayarak yazar (alan, türüne göre bulunur: sürümden bağımsız). */
         private static void setFov(Object opt, int v) {
@@ -531,9 +535,11 @@ final class Mods {
                 applied = true;
             }
             setFov(opt, Math.max(2, Math.round(origFov * (1f + (1f / sZoom.value - 1f) * t))));
+            zf = Math.max(0.02f, opt.getValue() / (float) origFov);
             if (t <= 0.001f && !want) {
                 setFov(opt, origFov);
                 applied = false;
+                zf = 1f;
             }
         }
 
@@ -544,6 +550,7 @@ final class Mods {
                 applied = false;
             }
             t = 0;
+            zf = 1f;
             if (origSens >= 0) {
                 mc.options.getMouseSensitivity().setValue(origSens);
                 origSens = -1;

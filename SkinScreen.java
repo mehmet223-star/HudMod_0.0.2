@@ -22,7 +22,7 @@ import java.util.Set;
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
-    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Favoriler"};
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
     /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin, 2 = kozmetik; idx 0 = "kapalı". */
@@ -96,15 +96,15 @@ public class SkinScreen extends Screen {
         if (cat != lastCat) { lastCat = cat; openAt = System.currentTimeMillis(); }
         rows.clear();
         List<Row> all = new ArrayList<>();
-        if (cat == 0 || cat == 4) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
-        if (cat == 1 || cat == 4) for (int i = 0; i < m.capes.size(); i++) all.add(new Row(1, i + 1, m.capes.get(i), m.capes.get(i).label));
-        if (cat >= 2) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 4 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
+        if (cat == 0 || cat == 5) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
+        if (cat == 1 || cat == 5) for (int i = 0; i < m.capes.size(); i++) all.add(new Row(1, i + 1, m.capes.get(i), m.capes.get(i).label));
+        if (cat >= 2) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 5 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         List<Row> out = new ArrayList<>();
         for (Row r : all) {
             if (!q.isEmpty() && !r.label.toLowerCase().contains(q)) continue;
             if (r.type != 2 && filter == 1 && !r.e.preset()) continue;
             if (r.type != 2 && filter == 2 && r.e.preset()) continue;
-            if (cat == 4 && !favs.contains(favKey(r))) continue;
+            if (cat == 5 && !favs.contains(favKey(r))) continue;
             out.add(r);
         }
         if (sortAz) out.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
@@ -216,7 +216,7 @@ public class SkinScreen extends Screen {
             if (sel) Gfx.rrect(c, px + 8, sy + 4, 2, 14, acc, false);
             Ui.text(c, textRenderer, CATS[i], px + 15, sy + 7, sel ? TEXT : DIM, false);
             int worn = i == 0 ? (m.sSkin.value > 0 ? 1 : 0) : i == 1 ? (m.sCape.value > 0 ? 1 : 0) : 0;
-            if (i == 2 || i == 3) for (int k = 0; k < Cosmetics.ALL.length; k++) if (Cosmetics.ALL[k].cat() == i - 2 && Cosmetics.S[k].value > 0) worn++;
+            if (i >= 2 && i <= 4) for (int k = 0; k < Cosmetics.ALL.length; k++) if (Cosmetics.ALL[k].cat() == i - 2 && Cosmetics.S[k].value > 0) worn++;
             if (worn > 0) {
                 Gfx.rrect(c, px + 8 + sideW - 14, sy + 7, 8, 8, 0xFF3DDC84, true);
                 Ui.center(c, textRenderer, String.valueOf(worn), px + 8 + sideW - 10, sy + 7, 0xFF08210F, false);
@@ -240,7 +240,7 @@ public class SkinScreen extends Screen {
             if (e <= 0f) continue;
             card(c, mx, my, rows.get(i), x, y + Math.round((1f - e) * 10f), acc, i);
         }
-        if (rows.isEmpty()) Ui.center(c, textRenderer, cat == 4 ? "Henüz favori yok (kalbe tıkla)" : "Sonuç yok", gx + gw / 2, gy + gh / 2 - 4, DIM, false);
+        if (rows.isEmpty()) Ui.center(c, textRenderer, cat == 5 ? "Henüz favori yok (kalbe tıkla)" : "Sonuç yok", gx + gw / 2, gy + gh / 2 - 4, DIM, false);
         c.disableScissor();
         if (total > gh) {
             int bh = Math.max(14, gh * gh / total);
