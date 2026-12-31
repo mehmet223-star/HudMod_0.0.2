@@ -28,7 +28,7 @@ final class Extra12 {
         Mods.add(trail.at(0, 0, 0, 0), false);
 
         hitfx = new HitFxMod(false);
-        hitfx.desc = "Vurduğunda crosshair çevresinde temalı kıvılcımlar çıkar; kritik vuruşta altın renkli ve daha büyük.";
+        hitfx.desc = "Vurduğun hedefin üzerinde seçtiğin stilde efekt patlar (kıvılcım, halka, yıldız, kalp, şimşek...). Kritik vuruşta daha büyük. F5'te de görünür.";
         Mods.add(hitfx.at(0, 0, 0, 0), false);
 
         filter = new FilterMod(false);
@@ -52,7 +52,7 @@ final class Extra12 {
     }
 
     static void onAttack(net.minecraft.entity.Entity e) {
-        if (hitfx != null && hitfx.active) hitfx.spawn(MinecraftClient.getInstance());
+        if (hitfx != null && hitfx.active) hitfx.spawn(MinecraftClient.getInstance(), e);
     }
 
     static void overlay(DrawContext c, MinecraftClient mc, int sw, int sh) {
@@ -60,6 +60,7 @@ final class Extra12 {
         if (jump != null && jump.active) jump.render(c, mc, sw, sh);
         if (trail != null && trail.active) trail.render(c, mc, sw, sh);
         if (hitfx != null && hitfx.active) hitfx.render(c, mc, sw, sh);
+        Extra14.overlay(c, mc, sw, sh);
     }
 
     // ================= oyuncu kafası (profil kartı) =================
@@ -120,7 +121,7 @@ final class Extra12 {
 
     // ================= Zıplama Halkaları =================
     static final class JumpMod extends Mod {
-        private static final int CAP = 6, SEG = 20;
+        private static final int CAP = 6;
         private final Setting sCol, sTheme, sSize, sDur, sTh, sJump, sLand, sStyle;
         private final double[] rx = new double[CAP], ry = new double[CAP], rz = new double[CAP];
         private final long[] rt = new long[CAP];
@@ -137,7 +138,8 @@ final class Extra12 {
             sSize = Setting.num("size", "Boyut", 1, 4, 1, 2, " blok");
             sDur = Setting.num("dur", "Süre", 300, 1500, 100, 700, " ms");
             sTh = Setting.num("th", "Kalınlık", 1, 3, 1, 2, " px");
-            sStyle = Setting.choice("style", "Stil", 0, "Tek halka", "Çift halka", "Dalga", "Gökkuşağı");
+            sStyle = Setting.choice("style", "Stil", 0, "Tek halka", "Çift halka", "Dalga", "Gökkuşağı",
+                    "Kesikli", "Yıldız", "Çiçek", "Spiral", "Gezegen", "Parıltı");
             sJump = Setting.bool("jump", "Zıplayınca", true);
             sLand = Setting.bool("land", "Yere inince", true);
             add(sStyle);
@@ -176,25 +178,24 @@ final class Extra12 {
             wasGround = g;
         }
 
-        private void ring(Wire w, DrawContext c, int k, double r, int col) {
-            double px = rx[k] + r, pz = rz[k];
-            for (int s = 1; s <= SEG; s++) {
-                double ang = s * (Math.PI * 2 / SEG);
-                double nx = rx[k] + Math.cos(ang) * r, nz = rz[k] + Math.sin(ang) * r;
-                w.seg(c, px, ry[k], pz, nx, ry[k], nz, col, sTh.value);
-                px = nx;
-                pz = nz;
-            }
-        }
-
-        private void ringRainbow(Wire w, DrawContext c, int k, double r, int a, long now) {
-            double px = rx[k] + r, pz = rz[k];
-            for (int s = 1; s <= SEG; s++) {
-                double ang = s * (Math.PI * 2 / SEG);
-                double nx = rx[k] + Math.cos(ang) * r, nz = rz[k] + Math.sin(ang) * r;
-                float hue = (float) ((s / (double) SEG + (now % 2000L) / 2000.0) % 1.0);
-                int col = (a << 24) | (net.minecraft.util.math.MathHelper.hsvToRgb(hue, 0.7f, 1f) & 0xFFFFFF);
-                w.seg(c, px, ry[k], pz, nx, ry[k], nz, col, sTh.value);
+        /** Çokgen/eğri halka. kind: 0 daire, 1 gökkuşağı, 2 kesikli, 3 yıldız, 4 çiçek, 5 spiral. */
+        private void shape(Wire w, DrawContext c, int k, int kind, double r, int a, int base, long now) {
+            int n = switch (kind) { case 2 -> 28; case 3 -> 10; case 4 -> 44; case 5 -> 48; default -> 24; };
+            double rot = kind == 2 ? (now % 3000L) / 3000.0 * Math.PI * 2 : kind == 3 ? -Math.PI / 2 + (now % 4000L) / 4000.0 * Math.PI * 2 : 0;
+            double px = 0, pz = 0;
+            for (int s = 0; s <= n; s++) {
+                double f = s / (double) n;
+                double ang = (kind == 5 ? f * Math.PI * 6 : f * Math.PI * 2) + rot;
+                double rr = r;
+                if (kind == 3) rr = (s % 2 == 0) ? r : r * 0.45;
+                else if (kind == 4) rr = r * (0.68 + 0.32 * Math.cos(f * Math.PI * 2 * 6));
+                else if (kind == 5) rr = r * f;
+                double nx = rx[k] + Math.cos(ang) * rr, nz = rz[k] + Math.sin(ang) * rr;
+                if (s > 0 && !(kind == 2 && s % 2 == 1)) {
+                    int col = (a << 24) | base;
+                    if (kind == 1) col = (a << 24) | Fx.hue((float) (f + (now % 2000L) / 2000.0), 0.7f, 1f);
+                    w.seg(c, px, ry[k], pz, nx, ry[k], nz, col, sTh.value);
+                }
                 px = nx;
                 pz = nz;
             }
@@ -202,7 +203,6 @@ final class Extra12 {
 
         void render(DrawContext c, MinecraftClient mc, int sw, int sh) {
             if (count == 0 || mc.player == null || mc.world == null) return;
-            if (!mc.options.getPerspective().isFirstPerson()) return;
             long now = System.currentTimeMillis();
             long dur = Math.max(100, sDur.value);
             int base = sTheme.on() ? (Mods.accent() & 0xFFFFFF) : (Mods.colorOf(sCol.value, 0xFF55FFFF) & 0xFFFFFF);
@@ -216,17 +216,45 @@ final class Extra12 {
                 double r = (rl[k] ? 0.4 : 0.25) + sSize.value * e * (rl[k] ? 1.0 : 0.85);
                 int a = (int) (230 * (1f - t) * (1f - t));
                 if (a < 6) continue;
-                int col = (a << 24) | base;
-                int st = sStyle.value;
-                if (st == 1) { ring(w, c, k, r, col); ring(w, c, k, r * 0.6, (a * 3 / 4 << 24) | base); }
-                else if (st == 2) {
-                    for (int q = 0; q < 3; q++) {
-                        double rr = r * (1.0 - q * 0.25);
-                        int qa = a * (3 - q) / 3;
-                        if (rr > 0.15) ring(w, c, k, rr, (qa << 24) | base);
+                switch (sStyle.value) {
+                    case 1 -> { shape(w, c, k, 0, r, a, base, now); shape(w, c, k, 0, r * 0.6, a * 3 / 4, base, now); }
+                    case 2 -> {
+                        for (int q = 0; q < 3; q++) {
+                            double rr = r * (1.0 - q * 0.25);
+                            if (rr > 0.15) shape(w, c, k, 0, rr, a * (3 - q) / 3, base, now);
+                        }
                     }
-                } else if (st == 3) ringRainbow(w, c, k, r, a, now);
-                else ring(w, c, k, r, col);
+                    case 3 -> shape(w, c, k, 1, r, a, base, now);
+                    case 4 -> shape(w, c, k, 2, r, a, base, now);
+                    case 5 -> { shape(w, c, k, 3, r, a, base, now); shape(w, c, k, 3, r * 0.55, a / 2, base, now); }
+                    case 6 -> shape(w, c, k, 4, r, a, base, now);
+                    case 7 -> shape(w, c, k, 5, r, a, base, now);
+                    case 8 -> {
+                        shape(w, c, k, 0, r, a / 2, base, now);
+                        for (int q = 0; q < 3; q++) {
+                            double ang = now / 380.0 + q * Math.PI * 2 / 3;
+                            double[] p = w.proj(rx[k] + Math.cos(ang) * r, ry[k] + 0.05, rz[k] + Math.sin(ang) * r);
+                            if (p == null) continue;
+                            int rad = (int) Math.max(2, Math.min(14, w.ppb(p[2]) * 0.1));
+                            Fx.glow(c, (int) p[0], (int) p[1], rad, base, a);
+                            Fx.disc(c, (int) p[0], (int) p[1], Math.max(1, rad / 2), (a << 24) | 0xFFFFFF);
+                        }
+                    }
+                    case 9 -> {
+                        shape(w, c, k, 0, r, a / 3, base, now);
+                        long seed = rt[k];
+                        for (int q = 0; q < 12; q++) {
+                            double ang = Fx.rnd(seed, q) * Math.PI * 2;
+                            double rr = r * (0.55 + 0.45 * Fx.rnd(seed, q + 40));
+                            double lift = e * (0.3 + 0.9 * Fx.rnd(seed, q + 80));
+                            double[] p = w.proj(rx[k] + Math.cos(ang) * rr, ry[k] + lift, rz[k] + Math.sin(ang) * rr);
+                            if (p == null) continue;
+                            int rad = (int) Math.max(2, Math.min(12, w.ppb(p[2]) * 0.07 * (1.2 - t)));
+                            Fx.sparkle(c, (int) p[0], (int) p[1], rad, (a << 24) | Fx.mix(base, 0xFFFFFF, 0.5f));
+                        }
+                    }
+                    default -> shape(w, c, k, 0, r, a, base, now);
+                }
             }
         }
     }
@@ -234,7 +262,7 @@ final class Extra12 {
     // ================= Yürüme İzi =================
     static final class TrailMod extends Mod {
         private static final int CAP = 28;
-        private final Setting sTheme, sCol, sDur, sLen, sTh;
+        private final Setting sTheme, sCol, sDur, sLen, sTh, sStyle;
         private final double[] tx = new double[CAP], ty = new double[CAP], tz = new double[CAP];
         private final long[] tt = new long[CAP];
         private int head, count;
@@ -242,11 +270,14 @@ final class Extra12 {
         TrailMod(boolean en) {
             super("trail", "Yürüme İzi", Cat.UTIL, Items.LEATHER_BOOTS, false, en);
             interval = 1;
+            sStyle = Setting.choice("style", "Stil", 2, "Çizgi", "Gökkuşağı", "Işıltı", "Kurdele",
+                    "Ayak izi", "Kıvılcım", "Duman", "Yıldız tozu");
             sTheme = Setting.bool("theme", "Tema rengini kullan", true);
             sCol = Setting.color("col", "Renk (tema kapalıysa)", 5);
             sDur = Setting.num("dur", "Süre", 300, 2000, 100, 900, " ms");
             sLen = Setting.num("len", "Uzunluk", 8, CAP, 2, 20, "");
             sTh = Setting.num("th", "Kalınlık", 1, 3, 1, 2, " px");
+            add(sStyle);
             add(sTheme);
             add(sCol);
             add(sDur);
@@ -269,91 +300,270 @@ final class Extra12 {
             tt[i] = System.currentTimeMillis();
         }
 
+        private int idx(int j) { return ((head - 1 - j) % CAP + CAP) % CAP; }
+
         void render(DrawContext c, MinecraftClient mc, int sw, int sh) {
             if (count < 2 || mc.player == null || mc.world == null) return;
-            if (!mc.options.getPerspective().isFirstPerson()) return;
             long now = System.currentTimeMillis();
             long dur = Math.max(100, sDur.value);
             int base = sTheme.on() ? (Mods.accent() & 0xFFFFFF) : (Mods.colorOf(sCol.value, 0xFF55FFFF) & 0xFFFFFF);
             Wire w = Wire.of(mc, sw, sh, Wire.partial());
             int n = Math.min(count, sLen.value);
-            for (int j = 1; j < n; j++) {
-                int a = ((head - j) % CAP + CAP) % CAP, b = ((head - j - 1) % CAP + CAP) % CAP;
-                if (tt[a] == 0 || tt[b] == 0) continue;
-                float t = (now - tt[b]) / (float) dur;
+            int st = sStyle.value, th = sTh.value;
+            for (int j = 0; j < n; j++) {
+                int a = idx(j);
+                if (tt[a] == 0) continue;
+                float t = (now - tt[a]) / (float) dur;
                 if (t >= 1f) break;
-                if (tt[a] - tt[b] > 250) continue;
-                double dx = tx[a] - tx[b], dz = tz[a] - tz[b];
-                if (dx * dx + dz * dz > 9.0) continue;
-                int al = (int) (220 * (1f - t) * (1f - t));
+                float f = 1f - t;
+                int al = (int) (230 * f * f);
                 if (al < 6) continue;
-                w.seg(c, tx[a], ty[a], tz[a], tx[b], ty[b], tz[b], (al << 24) | base, sTh.value);
+                int b = j + 1 < n ? idx(j + 1) : -1;
+                boolean seg = b >= 0 && tt[b] != 0 && tt[a] - tt[b] <= 250
+                        && (tx[a] - tx[b]) * (tx[a] - tx[b]) + (tz[a] - tz[b]) * (tz[a] - tz[b]) <= 9.0;
+                long seed = tt[a];
+                switch (st) {
+                    case 0 -> { if (seg) w.seg(c, tx[a], ty[a], tz[a], tx[b], ty[b], tz[b], (al << 24) | base, th); }
+                    case 1 -> {
+                        if (seg) {
+                            int col = (al << 24) | Fx.hue((float) (j * 0.045 + (now % 2500L) / 2500.0), 0.75f, 1f);
+                            w.seg(c, tx[a], ty[a], tz[a], tx[b], ty[b], tz[b], col, th + 1);
+                        }
+                    }
+                    case 2 -> {
+                        if (seg) {
+                            w.seg(c, tx[a], ty[a], tz[a], tx[b], ty[b], tz[b], (al / 6 << 24) | base, th * 5);
+                            w.seg(c, tx[a], ty[a], tz[a], tx[b], ty[b], tz[b], (al / 3 << 24) | base, th * 3);
+                            w.seg(c, tx[a], ty[a], tz[a], tx[b], ty[b], tz[b], (al << 24) | Fx.mix(base, 0xFFFFFF, 0.55f), th);
+                        }
+                    }
+                    case 3 -> {
+                        if (seg) {
+                            for (int q = 0; q < 5; q++) {
+                                double h = q * 0.13;
+                                int qa = al * (5 - q) / 6;
+                                w.seg(c, tx[a], ty[a] + h, tz[a], tx[b], ty[b] + h, tz[b], (qa << 24) | base, q == 0 ? th + 1 : th);
+                            }
+                            w.seg(c, tx[a], ty[a], tz[a], tx[a], ty[a] + 0.52, tz[a], (al / 2 << 24) | base, 1);
+                        }
+                    }
+                    case 4 -> {
+                        if (b < 0 || j % 3 != 0 || !seg) break;
+                        double dx = tx[a] - tx[b], dz = tz[a] - tz[b], L = Math.sqrt(dx * dx + dz * dz);
+                        if (L < 1e-4) break;
+                        dx /= L; dz /= L;
+                        double side = ((j / 3) % 2 == 0 ? 1 : -1) * 0.15;
+                        double ox = tx[a] - dz * side, oz = tz[a] + dx * side;
+                        print(w, c, ox + dx * 0.1, ty[a], oz + dz * 0.1, dx, dz, 0.10, 0.065, al, base);
+                        print(w, c, ox - dx * 0.14, ty[a], oz - dz * 0.14, dx, dz, 0.055, 0.05, al, base);
+                    }
+                    case 5 -> {
+                        double ox = (Fx.rnd(seed, 1) - 0.5) * 0.45, oz = (Fx.rnd(seed, 2) - 0.5) * 0.45;
+                        double[] p = w.proj(tx[a] + ox, ty[a] + 0.05 + t * (0.5 + Fx.rnd(seed, 3)), tz[a] + oz);
+                        if (p == null) break;
+                        int r = (int) Math.max(1, Math.min(8, w.ppb(p[2]) * 0.045 * f + 1));
+                        Fx.glow(c, (int) p[0], (int) p[1], r, base, al);
+                        Fx.disc(c, (int) p[0], (int) p[1], Math.max(1, r / 2), (al << 24) | Fx.mix(base, 0xFFFFFF, 0.7f));
+                    }
+                    case 6 -> {
+                        double ox = (Fx.rnd(seed, 1) - 0.5) * 0.25, oz = (Fx.rnd(seed, 2) - 0.5) * 0.25;
+                        double[] p = w.proj(tx[a] + ox, ty[a] + 0.1 + t * 0.7, tz[a] + oz);
+                        if (p == null) break;
+                        int r = (int) Math.max(2, Math.min(40, w.ppb(p[2]) * (0.10 + 0.32 * t)));
+                        int sm = Fx.mix(base, 0x909090, 0.6f);
+                        Fx.disc(c, (int) p[0], (int) p[1], r, ((int) (70 * f * f) << 24) | sm);
+                        Fx.disc(c, (int) p[0], (int) p[1], Math.max(1, r * 6 / 10), ((int) (60 * f) << 24) | sm);
+                    }
+                    case 7 -> {
+                        double ox = (Fx.rnd(seed, 1) - 0.5) * 0.6, oz = (Fx.rnd(seed, 2) - 0.5) * 0.6;
+                        double[] p = w.proj(tx[a] + ox, ty[a] + 0.1 + t * 0.6 * Fx.rnd(seed, 3), tz[a] + oz);
+                        if (p == null) break;
+                        int r = (int) Math.max(2, Math.min(14, w.ppb(p[2]) * 0.075 * (1 - t * 0.5)));
+                        int rgb = Fx.mix(base, Fx.hue(Fx.rnd(seed, 4), 0.5f, 1f), 0.5f);
+                        Fx.sparkle(c, (int) p[0], (int) p[1], r, (al << 24) | Fx.mix(rgb, 0xFFFFFF, 0.35f));
+                    }
+                    default -> { }
+                }
+            }
+        }
+
+        /** Yer düzleminde elips çerçeve (ayak izi parçası): iki halka. */
+        private void print(Wire w, DrawContext c, double cx, double cy, double cz, double dx, double dz,
+                           double la, double lb, int al, int base) {
+            for (int ring = 0; ring < 2; ring++) {
+                double k = ring == 0 ? 1.0 : 0.5;
+                double px = 0, pz = 0;
+                for (int s = 0; s <= 10; s++) {
+                    double ang = s * Math.PI * 2 / 10;
+                    double u = Math.cos(ang) * la * k, v = Math.sin(ang) * lb * k;
+                    double wx = cx + dx * u - dz * v, wz = cz + dz * u + dx * v;
+                    if (s > 0) w.seg(c, px, cy, pz, wx, cy, wz, ((ring == 0 ? al : al * 2 / 3) << 24) | base, 2);
+                    px = wx;
+                    pz = wz;
+                }
             }
         }
     }
 
     // ================= Vuruş Efekti =================
     static final class HitFxMod extends Mod {
-        private static final int CAP = 48;
-        private final Setting sCol, sAmt;
-        private final float[] px = new float[CAP], py = new float[CAP], vx = new float[CAP], vy = new float[CAP];
-        private final long[] t0 = new long[CAP];
-        private final int[] col = new int[CAP], size = new int[CAP];
+        private static final int CAP = 8;
+        private final Setting sCol, sAmt, sStyle, sSize, sCritGold;
+        private final double[] bx = new double[CAP], by = new double[CAP], bz = new double[CAP];
+        private final long[] bt = new long[CAP];
+        private final boolean[] bcrit = new boolean[CAP];
         private int head;
-        private final java.util.Random rnd = new java.util.Random();
-        private long last;
 
         HitFxMod(boolean en) {
             super("hitfx", "Vuruş Efekti", Cat.PVP, Items.BLAZE_POWDER, false, en);
-            sCol = Setting.choice("col", "Renk", 0, "Tema", "Beyaz", "Kırmızı", "Altın");
+            sStyle = Setting.choice("style", "Stil", 0, "Kıvılcım", "Halka", "Yıldız", "Kalp", "Parçalar", "Şimşek", "Konfeti");
+            sCol = Setting.choice("col", "Renk", 0, "Tema", "Beyaz", "Kırmızı", "Altın", "Mavi", "Gökkuşağı");
             sAmt = Setting.num("amt", "Parçacık sayısı", 4, 16, 2, 10, "");
+            sSize = Setting.num("size", "Boyut", 50, 200, 10, 100, "%");
+            sCritGold = Setting.bool("critgold", "Kritikte altın renk", true);
+            add(sStyle);
             add(sCol);
             add(sAmt);
+            add(sSize);
+            add(sCritGold);
         }
 
-        void spawn(MinecraftClient mc) {
+        void spawn(MinecraftClient mc, net.minecraft.entity.Entity e) {
             var p = mc.player;
             if (p == null) return;
             boolean crit = !p.isOnGround() && p.getVelocity().y < 0 && !p.isClimbing() && !p.isTouchingWater();
-            int n = crit ? sAmt.value + 6 : sAmt.value;
-            int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
-            int base = crit ? 0xFFD84A : switch (sCol.value) {
+            int k = head;
+            head = (head + 1) % CAP;
+            if (e != null) {
+                bx[k] = e.getX();
+                by[k] = e.getY() + e.getHeight() * 0.65;
+                bz[k] = e.getZ();
+            } else {
+                var look = p.getRotationVec(1f);
+                bx[k] = p.getX() + look.x * 2.5;
+                by[k] = p.getEyeY() + look.y * 2.5;
+                bz[k] = p.getZ() + look.z * 2.5;
+            }
+            bcrit[k] = crit;
+            bt[k] = System.currentTimeMillis();
+        }
+
+        private int color(long seed, int i, boolean crit) {
+            if (crit && sCritGold.on()) return 0xFFD84A;
+            return switch (sCol.value) {
                 case 1 -> 0xFFFFFF;
                 case 2 -> 0xFF4444;
                 case 3 -> 0xFFD84A;
+                case 4 -> 0x55AAFF;
+                case 5 -> Fx.hue(Fx.rnd(seed, i + 500), 0.7f, 1f);
                 default -> Mods.accent() & 0xFFFFFF;
             };
-            long now = System.currentTimeMillis();
-            for (int i = 0; i < n; i++) {
-                int k = head;
-                head = (head + 1) % CAP;
-                double ang = rnd.nextDouble() * Math.PI * 2, sp = 25 + rnd.nextDouble() * (crit ? 90 : 60);
-                px[k] = sw / 2f;
-                py[k] = sh / 2f;
-                vx[k] = (float) (Math.cos(ang) * sp);
-                vy[k] = (float) (Math.sin(ang) * sp);
-                t0[k] = now;
-                col[k] = base;
-                size[k] = crit ? 3 : 2;
-            }
         }
 
         void render(DrawContext c, MinecraftClient mc, int sw, int sh) {
+            if (mc.player == null || mc.world == null) return;
             long now = System.currentTimeMillis();
-            float dt = last == 0 ? 0f : Math.min(0.1f, (now - last) / 1000f);
-            last = now;
+            Wire w = null;
+            double sz = sSize.value / 100.0;
             for (int k = 0; k < CAP; k++) {
-                if (t0[k] == 0) continue;
-                float t = (now - t0[k]) / 450f;
-                if (t >= 1f) { t0[k] = 0; continue; }
-                px[k] += vx[k] * dt;
-                py[k] += vy[k] * dt;
-                vx[k] *= 0.96f;
-                vy[k] *= 0.96f;
-                int a = (int) (255 * (1f - t) * (1f - t));
-                if (a < 8) continue;
-                int x = (int) px[k], y = (int) py[k], s = size[k];
-                c.fill(x, y, x + s, y + s, (a << 24) | col[k]);
+                if (bt[k] == 0) continue;
+                boolean crit = bcrit[k];
+                float t = (now - bt[k]) / (crit ? 720f : 560f);
+                if (t >= 1f) { bt[k] = 0; continue; }
+                if (w == null) w = Wire.of(mc, sw, sh, Wire.partial());
+                float e = 1f - (float) Math.pow(1f - t, 2.2);
+                float f = 1f - t;
+                int al = (int) (255 * f * f);
+                if (al < 8) continue;
+                long seed = bt[k];
+                int n = sAmt.value + (crit ? 6 : 0);
+                double spread = (crit ? 1.25 : 0.9) * sz;
+                int st = sStyle.value;
+                if (st == 1) {
+                    double[] p0 = w.proj(bx[k], by[k], bz[k]);
+                    if (p0 != null) {
+                        double ppb = w.ppb(p0[2]);
+                        int rgb = color(seed, 0, crit);
+                        Fx.ring(c, p0[0], p0[1], ppb * spread * 0.9 * e, 28, (al << 24) | rgb, crit ? 3 : 2);
+                        if (t > 0.12f) Fx.ring(c, p0[0], p0[1], ppb * spread * 0.55 * Math.max(0, e - 0.1f), 22, ((al * 2 / 3) << 24) | Fx.mix(rgb, 0xFFFFFF, 0.5f), 1);
+                        Fx.glow(c, (int) p0[0], (int) p0[1], (int) Math.max(2, ppb * 0.12 * f), rgb, al);
+                    }
+                }
+                for (int i = 0; i < n; i++) {
+                    double th = Fx.rnd(seed, i) * Math.PI * 2;
+                    double ph = (Fx.rnd(seed, i + 100) - 0.3) * Math.PI * 0.9;
+                    double dx = Math.cos(ph) * Math.cos(th), dy = Math.sin(ph), dz = Math.cos(ph) * Math.sin(th);
+                    double v = (0.5 + Fx.rnd(seed, i + 200) * 0.9) * spread;
+                    int rgb = color(seed, i, crit);
+                    switch (st) {
+                        case 0 -> {
+                            double e0 = Math.max(0, e - 0.14);
+                            double ex = bx[k] + dx * v * e, ey = by[k] + dy * v * e - 0.5 * t * t, ez = bz[k] + dz * v * e;
+                            double sx = bx[k] + dx * v * e0, sy = by[k] + dy * v * e0 - 0.5 * t * t, szz = bz[k] + dz * v * e0;
+                            w.seg(c, sx, sy, szz, ex, ey, ez, (al / 3 << 24) | rgb, 4);
+                            w.seg(c, sx, sy, szz, ex, ey, ez, (al << 24) | Fx.mix(rgb, 0xFFFFFF, 0.5f), 2);
+                        }
+                        case 2 -> {
+                            double[] p = w.proj(bx[k] + dx * v * e, by[k] + dy * v * e, bz[k] + dz * v * e);
+                            if (p == null) break;
+                            int r = (int) Math.max(2, Math.min(18, w.ppb(p[2]) * 0.13 * sz * (1 - t * 0.5) * (0.7 + Fx.rnd(seed, i + 300) * 0.6)));
+                            Fx.glow(c, (int) p[0], (int) p[1], Math.max(1, r / 2), rgb, al);
+                            Fx.sparkle(c, (int) p[0], (int) p[1], r, (al << 24) | Fx.mix(rgb, 0xFFFFFF, 0.4f));
+                        }
+                        case 3 -> {
+                            double[] p = w.proj(bx[k] + dx * v * 0.6 * e, by[k] + (0.2 + Math.abs(dy)) * v * e + 0.3 * t, bz[k] + dz * v * 0.6 * e);
+                            if (p == null) break;
+                            int r = (int) Math.max(3, Math.min(18, w.ppb(p[2]) * 0.11 * sz * (0.8 + Fx.rnd(seed, i + 300) * 0.5)));
+                            int hc = (sCol.value == 0 && !(crit && sCritGold.on())) ? 0xFF4F7A : rgb;
+                            Fx.heart(c, (int) p[0], (int) p[1], r, (al << 24) | hc);
+                            Fx.heart(c, (int) p[0] - r / 4, (int) p[1] - r / 3, Math.max(1, r / 4), ((al / 2) << 24) | 0xFFFFFF);
+                        }
+                        case 4 -> {
+                            double[] p = w.proj(bx[k] + dx * v * e, by[k] + dy * v * e - 1.6 * t * t, bz[k] + dz * v * e);
+                            if (p == null) break;
+                            int r = (int) Math.max(1, Math.min(8, w.ppb(p[2]) * 0.04 * sz * (0.6 + Fx.rnd(seed, i + 300))));
+                            int shade = Fx.mix(rgb, 0x000000, Fx.rnd(seed, i + 400) * 0.45f);
+                            c.fill((int) p[0] - r, (int) p[1] - r, (int) p[0] + r, (int) p[1] + r, (al << 24) | shade);
+                            c.fill((int) p[0] - r, (int) p[1] - r, (int) p[0], (int) p[1], (al << 24) | Fx.mix(rgb, 0xFFFFFF, 0.4f));
+                        }
+                        case 5 -> {
+                            if (i >= (crit ? 5 : 4)) break;
+                            double len = spread * 1.15;
+                            double px = bx[k], py = by[k], pz = bz[k];
+                            int segs = 6;
+                            double fl = t < 0.12 ? 1.0 : ((now / 45 + i) % 3 == 0 ? 0.35 : 1.0);
+                            for (int s = 1; s <= segs; s++) {
+                                double u = s / (double) segs;
+                                double jx = (Fx.rnd(seed, i * 20 + s) - 0.5) * 0.28, jy = (Fx.rnd(seed, i * 20 + s + 7) - 0.5) * 0.28, jz = (Fx.rnd(seed, i * 20 + s + 13) - 0.5) * 0.28;
+                                double nx = bx[k] + dx * len * u * Math.min(1, e * 3) + (s == segs ? 0 : jx);
+                                double ny = by[k] + dy * len * u * Math.min(1, e * 3) + (s == segs ? 0 : jy);
+                                double nz = bz[k] + dz * len * u * Math.min(1, e * 3) + (s == segs ? 0 : jz);
+                                int la = (int) (al * fl);
+                                w.seg(c, px, py, pz, nx, ny, nz, (la / 4 << 24) | rgb, 5);
+                                w.seg(c, px, py, pz, nx, ny, nz, (la << 24) | Fx.mix(rgb, 0xFFFFFF, 0.75f), 1);
+                                px = nx; py = ny; pz = nz;
+                            }
+                        }
+                        case 6 -> {
+                            double[] p = w.proj(bx[k] + dx * v * e, by[k] + dy * v * e - 2.0 * t * t + 0.25 * t, bz[k] + dz * v * e);
+                            if (p == null) break;
+                            int hc = (sCol.value == 5 || sCol.value == 0 && !(crit && sCritGold.on())) ? Fx.hue(Fx.rnd(seed, i + 500), 0.75f, 1f) : rgb;
+                            double sp = Fx.rnd(seed, i + 600) * 6.28 + t * 14;
+                            int hw = (int) Math.max(1, Math.min(7, w.ppb(p[2]) * 0.05 * sz));
+                            int hh = Math.max(1, (int) (hw * 0.55 * Math.abs(Math.cos(sp))) + 1);
+                            c.fill((int) p[0] - hw, (int) p[1] - hh, (int) p[0] + hw, (int) p[1] + hh, (al << 24) | hc);
+                        }
+                        default -> {
+                            if (st == 1) {
+                                if (i >= n / 2) break;
+                                double[] p = w.proj(bx[k] + dx * v * e, by[k] + dy * v * e, bz[k] + dz * v * e);
+                                if (p == null) break;
+                                int r = (int) Math.max(2, Math.min(10, w.ppb(p[2]) * 0.07 * sz * (1 - t * 0.5)));
+                                Fx.sparkle(c, (int) p[0], (int) p[1], r, (al << 24) | Fx.mix(rgb, 0xFFFFFF, 0.4f));
+                            }
+                        }
+                    }
+                }
             }
         }
     }

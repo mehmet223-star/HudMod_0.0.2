@@ -29,7 +29,7 @@ final class Extra13 {
             sFov = Setting.num("fov", "FOV", 30, 140, 1, 90, "°");
             sHandOn = Setting.bool("handon", "Ayrı el FOV'u", false);
             sHand = Setting.num("hand", "El FOV", 30, 140, 1, 70, "°");
-            sShow = Setting.bool("show", "Değeri ekranda göster (test)", true);
+            sShow = Setting.bool("showtxt", "FOV yazısını ekranda göster", false);
             add(sFov);
             add(sHandOn);
             add(sHand);

@@ -22,13 +22,56 @@ final class Wire {
         this.sh = sh;
     }
 
+    private static java.lang.reflect.Field posF;
+    private static boolean posTried;
+
+    /** Kamera konumu (yarn'da getter yok): Vec3d türündeki alanı bir kez bulur. */
+    static net.minecraft.util.math.Vec3d camPos(net.minecraft.client.render.Camera cam) {
+        try {
+            if (!posTried) {
+                posTried = true;
+                for (var f : net.minecraft.client.render.Camera.class.getDeclaredFields()) {
+                    if (f.getType() == net.minecraft.util.math.Vec3d.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                        f.setAccessible(true);
+                        posF = f;
+                        break;
+                    }
+                }
+            }
+            return posF == null ? null : (net.minecraft.util.math.Vec3d) posF.get(cam);
+        } catch (Throwable t) {
+            posF = null;
+            return null;
+        }
+    }
+
+    /** Kamera tabanlı (F5 dahil her bakış açısında doğru). */
     static Wire of(MinecraftClient mc, int sw, int sh, float pt) {
+        try {
+            var cam = mc.gameRenderer.getCamera();
+            var cp = cam == null ? null : camPos(cam);
+            if (cp != null && cam.isReady()) {
+                return new Wire(cp.x, cp.y, cp.z, Math.toRadians(cam.getYaw()), Math.toRadians(cam.getPitch()),
+                        mc.options.getFov().getValue(), sw, sh);
+            }
+        } catch (Throwable ignored) {
+        }
         var p = mc.player;
         var lp = p.getLerpedPos(pt);
         return new Wire(lp.x, lp.y + p.getEyeHeight(p.getPose()), lp.z,
                 Math.toRadians(p.getYaw(pt)), Math.toRadians(p.getPitch(pt)),
                 mc.options.getFov().getValue(), sw, sh);
     }
+
+    /** Dünya noktası -> {ekranX, ekranY, derinlik}; kameranın arkasındaysa null. */
+    double[] proj(double wx, double wy, double wz) {
+        double[] a = cam(wx, wy, wz);
+        if (a[2] < NEAR) return null;
+        return new double[]{sw / 2.0 + (a[0] / a[2]) / tanH * (sw / 2.0), sh / 2.0 - (a[1] / a[2]) / tanV * (sh / 2.0), a[2]};
+    }
+
+    /** z derinliğinde 1 blokluk uzunluğun ekrandaki piksel karşılığı. */
+    double ppb(double z) { return sh / 2.0 / (tanV * z); }
 
     static float partial() {
         return Math.min(1f, (System.nanoTime() - HudMod.tickNs) / 50_000_000f);
@@ -97,20 +140,9 @@ final class Wire {
         line(c, sx0, sy0, sx1, sy1, col, th);
     }
 
-    /** Tek dikdörtgen olarak (döndürülmüş) çizgi: kare başına kenar başına tek çizim çağrısı. */
     private void line(DrawContext c, double x0, double y0, double x1, double y1, int col, int th) {
-        // ekran dışında kalan çizgiyi atla
         if ((x0 < -50 && x1 < -50) || (x0 > sw + 50 && x1 > sw + 50)
                 || (y0 < -50 && y1 < -50) || (y0 > sh + 50 && y1 > sh + 50)) return;
-        double dx = x1 - x0, dy = y1 - y0;
-        double len = Math.sqrt(dx * dx + dy * dy);
-        if (len < 0.5 || len > 6000) return;
-        var m = c.getMatrices();
-        m.pushMatrix();
-        m.translate((float) x0, (float) y0);
-        m.rotate((float) Math.atan2(dy, dx));
-        int h = Math.max(1, th);
-        c.fill(0, -h / 2, (int) Math.ceil(len), -h / 2 + h, col);
-        m.popMatrix();
+        Fx.line(c, x0, y0, x1, y1, col, th);
     }
 }
