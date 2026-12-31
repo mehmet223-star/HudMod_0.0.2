@@ -76,6 +76,7 @@ public class HudMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(HudMod::onTick);
         ClientLifecycleEvents.CLIENT_STOPPING.register(cl -> {
             if (Mods.zoom != null) Mods.zoom.restore(cl);
+            if (Extra13.fov != null) Extra13.fov.restore(cl);
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,
                 Identifier.of("hudmod", "hud"), HudMod::renderHud);

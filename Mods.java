@@ -508,7 +508,7 @@ final class Mods {
         static volatile float zf = 1f;
 
         /** FOV seçeneğinin değerini doğrulamayı atlayarak yazar (alan, türüne göre bulunur: sürümden bağımsız). */
-        private static void setFov(Object opt, int v) {
+        static void setFov(Object opt, int v) {
             try {
                 if (vf == null) {
                     for (var f : opt.getClass().getDeclaredFields()) {
