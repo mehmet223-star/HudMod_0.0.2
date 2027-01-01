@@ -13,7 +13,10 @@
     "ChatHudMixin",
     "PlayerListHudMixin",
     "GameRendererBlurMixin",
-    "ScreenBgMixin"
+    "ScreenBgMixin",
+    "SkyMixin",
+    "SkyStateAccess",
+    "FogMixin"
   ],
   "injectors": {
     "defaultRequire": 0

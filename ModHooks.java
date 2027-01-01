@@ -100,4 +100,46 @@ public final class ModHooks {
     public static float fov(float orig, boolean changing) {
         return Extra13.fov != null && Extra13.fov.active ? Extra13.fov.fov(orig, changing) : orig;
     }
+
+    // ---- Gökyüzü & Sis ----
+    public static boolean skyOn(Object world) { return Extra15.on(world); }
+
+    public static int skyTop(int orig) {
+        int rgb = Extra15.sky.cur()[0];
+        return (orig & 0xFF000000) | rgb;
+    }
+
+    public static float skyStars(float orig) {
+        if (!Extra15.sky.sStars.on()) return orig;
+        return Math.max(orig, Extra15.sky.cur()[2] / 100f);
+    }
+
+    public static int skyGlow() {
+        return 0xFF000000 | Extra15.sky.cur()[3];
+    }
+
+    public static org.joml.Vector4f fogColor(org.joml.Vector4f orig) {
+        try {
+            var s = Extra15.sky;
+            var mc = MinecraftClient.getInstance();
+            if (s == null || !s.active || !s.sFogCol.on() || mc.world == null || mc.player == null
+                    || !Extra15.on(mc.world) || mc.player.isSubmergedInWater() || mc.player.isInLava()) return orig;
+            int c = s.cur()[1];
+            return new org.joml.Vector4f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, orig.w);
+        } catch (Throwable t) {
+            return orig;
+        }
+    }
+
+    public static float fogMul() {
+        try {
+            var s = Extra15.sky;
+            if (s == null || !s.active) return 1f;
+            var mc = MinecraftClient.getInstance();
+            if (mc.player == null || mc.player.isSubmergedInWater() || mc.player.isInLava()) return 1f;
+            return switch (s.sFog.value) { case 0 -> 3f; case 1 -> 1.6f; case 3 -> 0.55f; case 4 -> 0.3f; default -> 1f; };
+        } catch (Throwable t) {
+            return 1f;
+        }
+    }
 }

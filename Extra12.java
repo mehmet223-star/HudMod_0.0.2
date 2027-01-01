@@ -61,6 +61,7 @@ final class Extra12 {
         if (trail != null && trail.active) trail.render(c, mc, sw, sh);
         if (hitfx != null && hitfx.active) hitfx.render(c, mc, sw, sh);
         Extra14.overlay(c, mc, sw, sh);
+        Extra16.overlay(c, mc, sw, sh);
     }
 
     // ================= oyuncu kafası (profil kartı) =================
