@@ -22,11 +22,84 @@ import java.util.Set;
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
-    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler"};
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler", "Kombinler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
     /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin, 2 = kozmetik; idx 0 = "kapalı". */
     private record Row(int type, int idx, Extra4.Entry e, String label) {}
+
+    /** Kayıtlı kombin: skin/pelerin dosya adı, kol modeli ve kozmetik değerleri. */
+    private record Outfit(String name, String skin, String cape, int model, int[] cos) {}
+    private static final List<Outfit> outfits = new ArrayList<>();
+    private static boolean outfitsLoaded;
+
+    private static Path outfitFile() { return Extra4.dir("").resolve("outfits.txt"); }
+
+    private static void loadOutfits() {
+        if (outfitsLoaded) return;
+        outfitsLoaded = true;
+        try {
+            var f = outfitFile();
+            if (!java.nio.file.Files.exists(f)) return;
+            for (String ln : java.nio.file.Files.readAllLines(f)) {
+                String[] p = ln.split("\t", -1);
+                if (p.length < 5) continue;
+                int[] cv = new int[Cosmetics.S.length];
+                String[] vs = p[4].split(",");
+                for (int i = 0; i < cv.length && i < vs.length; i++) {
+                    try { cv[i] = Integer.parseInt(vs[i].trim()); } catch (Exception ignored) {}
+                }
+                outfits.add(new Outfit(p[0], p[1], p[2], Integer.parseInt(p[3].trim()), cv));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void saveOutfits() {
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (Outfit o : outfits) {
+                sb.append(o.name.replace('\t', ' ')).append('\t').append(o.skin).append('\t').append(o.cape).append('\t').append(o.model).append('\t');
+                for (int i = 0; i < o.cos.length; i++) sb.append(i == 0 ? "" : ",").append(o.cos[i]);
+                sb.append('\n');
+            }
+            java.nio.file.Files.writeString(outfitFile(), sb.toString());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private Outfit currentOutfit(String name) {
+        var m = mod();
+        var se = entry(0, m.sSkin.value);
+        var ce = entry(1, m.sCape.value);
+        int[] cv = new int[Cosmetics.S.length];
+        for (int i = 0; i < cv.length; i++) cv[i] = Cosmetics.S[i].value;
+        return new Outfit(name, se == null ? "" : se.label, ce == null ? "" : ce.label, m.sModel.value, cv);
+    }
+
+    private boolean outfitWorn(Outfit o) {
+        var m = mod();
+        var se = entry(0, m.sSkin.value);
+        var ce = entry(1, m.sCape.value);
+        if (!o.skin.equals(se == null ? "" : se.label) || !o.cape.equals(ce == null ? "" : ce.label)) return false;
+        for (int i = 0; i < o.cos.length && i < Cosmetics.S.length; i++) if (Cosmetics.S[i].value != o.cos[i]) return false;
+        return true;
+    }
+
+    private void applyOutfit(Outfit o) {
+        var m = mod();
+        int si = 0, ci = 0;
+        for (int i = 0; i < m.files.size(); i++) if (m.files.get(i).label.equals(o.skin)) si = i + 1;
+        for (int i = 0; i < m.capes.size(); i++) if (m.capes.get(i).label.equals(o.cape)) ci = i + 1;
+        m.sSkin.value = si;
+        m.sCape.value = ci;
+        m.sModel.value = Math.max(0, Math.min(m.sModel.max, o.model));
+        for (int i = 0; i < Cosmetics.S.length; i++) Cosmetics.S[i].value = i < o.cos.length ? o.cos[i] : 0;
+        m.enabled = true;
+        m.applyNow(MinecraftClient.getInstance());
+        Profiles.save();
+        note = "Kombin giyildi: " + o.name;
+    }
 
     private final Screen parent;
     private TextFieldWidget search;
@@ -53,6 +126,7 @@ public class SkinScreen extends Screen {
     protected void init() {
         var m = mod();
         loadFavs();
+        loadOutfits();
         search = new TextFieldWidget(textRenderer, 0, 0, 92, 14, Text.literal(""));
         search.setMaxLength(16);
         addDrawableChild(search);
@@ -89,7 +163,7 @@ public class SkinScreen extends Screen {
     private void rebuild() {
         var m = mod();
         String q = search == null ? "" : search.getText().trim().toLowerCase();
-        String s = cat + "|" + Cosmetics.sig() + "|" + q + "|" + sortAz + "|" + filter + "|" + m.files.size() + "|" + m.capes.size() + "|" + favs.size();
+        String s = cat + "|" + Cosmetics.sig() + "|" + q + "|" + sortAz + "|" + filter + "|" + m.files.size() + "|" + m.capes.size() + "|" + favs.size() + "|" + outfits.size();
         if (s.equals(sig)) return;
         sig = s;
         scroll = 0;
@@ -98,7 +172,12 @@ public class SkinScreen extends Screen {
         List<Row> all = new ArrayList<>();
         if (cat == 0 || cat == 5) for (int i = 0; i < m.files.size(); i++) all.add(new Row(0, i + 1, m.files.get(i), m.files.get(i).label));
         if (cat == 1 || cat == 5) for (int i = 0; i < m.capes.size(); i++) all.add(new Row(1, i + 1, m.capes.get(i), m.capes.get(i).label));
-        if (cat >= 2) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 5 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
+        if (cat == 6) {
+            rows.add(new Row(4, 0, null, "Kaydet"));
+            for (int i = 0; i < outfits.size(); i++) rows.add(new Row(3, i + 1, null, outfits.get(i).name));
+            return;
+        }
+        if (cat >= 2 && cat <= 5) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 5 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         List<Row> out = new ArrayList<>();
         for (Row r : all) {
             if (!q.isEmpty() && !r.label.toLowerCase().contains(q)) continue;
@@ -143,6 +222,8 @@ public class SkinScreen extends Screen {
 
     private boolean equipped(int type, int idx) {
         var m = mod();
+        if (type == 4) return false;
+        if (type == 3) return idx > 0 && idx <= outfits.size() && outfitWorn(outfits.get(idx - 1));
         if (type == 2) return idx > 0 && Cosmetics.S[idx - 1].value > 0;
         return (type == 0 ? m.sSkin.value : m.sCape.value) == idx;
     }
@@ -159,6 +240,8 @@ public class SkinScreen extends Screen {
         Profiles.save();
         MinecraftClient.getInstance().setScreen(parent);
     }
+
+    private int catStep() { return ph >= 270 ? 26 : 24; }
 
     private void layout() {
         pw = Math.min(width - 16, 520);
@@ -221,10 +304,12 @@ public class SkinScreen extends Screen {
                 Gfx.rrect(c, px + 8 + sideW - 14, sy + 7, 8, 8, 0xFF3DDC84, true);
                 Ui.center(c, textRenderer, String.valueOf(worn), px + 8 + sideW - 10, sy + 7, 0xFF08210F, false);
             }
-            sy += 26;
+            sy += catStep();
         }
+        if (ph >= 270) {
         Ui.text(c, textRenderer, m.files.size() + " skin", px + 10, py + ph - FOOT - 22, 0xFF5A6070, false);
         Ui.text(c, textRenderer, m.capes.size() + " pelerin", px + 10, py + ph - FOOT - 12, 0xFF5A6070, false);
+        }
 
         // ızgara
         Gfx.rrect(c, gx - 2, gy - 2, gw + 4, gh + 4, Anim.mix(0xFF000000 | Theme.panel(), 0xFF000000, 0.25f), true);
@@ -283,20 +368,33 @@ public class SkinScreen extends Screen {
         Gfx.vgrad(c, x + 1, y + 1, CW - 2, CH - 2, topc, Anim.mix(base, 0xFF000000, 0.28f));
         Gfx.border(c, x, y, CW, CH, foc ? acc : eq ? Anim.mix(base, acc, 0.6f) : 0xFF000000 | Theme.line());
         int tcx = x + CW / 2;
-        if (r.idx == 0) {
+        if (r.type == 4) {
+            int pl = 0xFF000000 | (acc & 0xFFFFFF);
+            c.fill(tcx - 1, y + 16, tcx + 2, y + 40, pl);
+            c.fill(tcx - 12, y + 27, tcx + 13, y + 30, pl);
+        } else if (r.type == 3) {
+            Outfit o = outfits.get(r.idx - 1);
+            Extra4.Entry se = null, ce = null;
+            for (var e0 : mod().files) if (e0.label.equals(o.skin)) se = e0;
+            for (var e0 : mod().capes) if (e0.label.equals(o.cape)) ce = e0;
+            BufferedImage im = img(se, false);
+            if (im != null) cubeHead(c, im, tcx - 18, y + 16, 3);
+            else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
+            int nc = 0;
+            for (int v : o.cos) if (v > 0) nc++;
+            Ui.center(c, textRenderer, nc + " kozm." + (ce != null ? " + pelerin" : ""), tcx, y + CH - 21, DIM, false);
+        } else if (r.idx == 0) {
             Ui.center(c, textRenderer, "—", tcx, y + 22, DIM, false);
         } else if (r.type == 2) {
             int cv = Cosmetics.S[r.idx - 1].value;
             Cosmetics.icon(c, r.idx - 1, tcx - 16, y + 8, 2, cv > 0 ? cv : Cosmetics.DEF[r.idx - 1]);
         } else if (r.type == 0) {
             BufferedImage im = img(r.e, false);
-            if (im != null) {
-                part(c, im, 8, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
-                part(c, im, 40, 8, 8, 8, 0, 0, 4, tcx - 16, y + 8);
-            } else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
+            if (im != null) cubeHead(c, im, tcx - 18, y + 16, 3);
+            else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
         } else {
             BufferedImage im = img(r.e, true);
-            if (im != null) part(c, im, 1, 1, 10, 16, 0, 0, 3, tcx - 15, y + 4);
+            if (im != null) slab(c, im, tcx - 17, y + 8, 3);
             else Ui.center(c, textRenderer, "?", tcx, y + 22, DIM, false);
         }
         Ui.center(c, textRenderer, Ui.fit(textRenderer, r.label, CW - 4), tcx, y + CH - 11, eq || foc ? TEXT : DIM, false);
@@ -309,7 +407,10 @@ public class SkinScreen extends Screen {
             c.fill(x + 8, y + 7, x + 9, y + 8, w);
             c.fill(x + 9, y + 6, x + 10, y + 7, w);
         }
-        if (r.idx > 0) {
+        if (r.type == 3) {
+            boolean xh = hov && Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11);
+            Ui.text(c, textRenderer, "×", x + CW - 9, y + 3, xh ? 0xFFFF5470 : 0x99FFFFFF, false);
+        } else if (r.idx > 0 && r.type <= 2) {
             boolean fav = favs.contains(favKey(r));
             if (fav || hov) Gfx.heart(c, x + CW - 10, y + 3, fav ? 0xFFFF5470 : 0x80FFFFFF);
         }
@@ -472,6 +573,48 @@ public class SkinScreen extends Screen {
         }
     }
 
+    private static int shade(int p, float k) {
+        int r = Math.min(255, (int) (((p >> 16) & 255) * k)), g = Math.min(255, (int) (((p >> 8) & 255) * k)), b = Math.min(255, (int) ((p & 255) * k));
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /** Baş küpü: ön, üst ve yan yüz (eğik izdüşüm), şapka katmanı dahil. */
+    private void cubeHead(DrawContext c, BufferedImage im, int fx, int fy, int s) {
+        for (int layer = 0; layer < 2; layer++) {
+            int o = layer == 0 ? 0 : 32;
+            // yan yüz (karakterin solu): u ön kenardan arkaya
+            for (int u = 0; u < 8; u++) {
+                for (int v = 0; v < 8; v++) {
+                    int p = im.getRGB(16 + o + u, 8 + v);
+                    if ((p >>> 24) < 10) continue;
+                    int x = fx + 8 * s + u, y = fy - u + v * s;
+                    c.fill(x, y, x + 1, y + s, shade(p, 0.70f));
+                }
+            }
+            // üst yüz: v = 0 arka, 7 ön
+            for (int v = 0; v < 8; v++) {
+                for (int u = 0; u < 8; u++) {
+                    int p = im.getRGB(8 + o + u, v);
+                    if ((p >>> 24) < 10) continue;
+                    int x = fx + u * s + (7 - v) + 1, y = fy - (8 - v);
+                    c.fill(x, y, x + s, y + 1, shade(p, 1.12f));
+                }
+            }
+            // ön yüz
+            part(c, im, 8 + o, 8, 8, 8, 0, 0, s, fx, fy);
+        }
+    }
+
+    /** Pelerin: ön yüz + kalınlık gösteren yan şerit. */
+    private void slab(DrawContext c, BufferedImage im, int fx, int fy, int s) {
+        part(c, im, 1, 1, 10, 16, 0, 0, s, fx, fy);
+        for (int v = 0; v < 16; v++) {
+            int p = im.getRGB(10, 1 + v);
+            if ((p >>> 24) < 10) continue;
+            for (int k = 0; k < 3; k++) c.fill(fx + 10 * s + k, fy + v * s - k, fx + 10 * s + k + 1, fy + (v + 1) * s - k, shade(p, 0.62f));
+        }
+    }
+
     private void figure(DrawContext c, BufferedImage im, BufferedImage cape, int ox, int oy, int s, boolean back) {
         if (im != null) {
             int[][] f = {
@@ -539,7 +682,7 @@ public class SkinScreen extends Screen {
         int sy = gy;
         for (int i = 0; i < CATS.length; i++) {
             if (Gfx.in(mx, my, px + 8, sy, sideW, 22)) { cat = i; return true; }
-            sy += 26;
+            sy += catStep();
         }
 
         // kartlar: tıklama bırakınca işlenir (sürükleyerek kaydırmak için)
@@ -627,6 +770,23 @@ public class SkinScreen extends Screen {
             int x = gx + (i % cols) * (CW + GAP), y = gy + (i / cols) * (CH + GAP) - scroll;
             if (!Gfx.in(mx, my, x, y, CW, CH)) continue;
             Row r = rows.get(i);
+            if (r.type == 4) {
+                String nm = "Kombin " + (outfits.size() + 1);
+                outfits.add(currentOutfit(nm));
+                saveOutfits();
+                note = "Kombin kaydedildi: " + nm;
+                sig = "";
+                return;
+            }
+            if (r.type == 3) {
+                if (Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11)) {
+                    outfits.remove(r.idx - 1);
+                    saveOutfits();
+                    sig = "";
+                    note = "Kombin silindi";
+                } else applyOutfit(outfits.get(r.idx - 1));
+                return;
+            }
             if (r.idx > 0 && Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11)) {
                 String k = favKey(r);
                 if (!favs.remove(k)) favs.add(k);
