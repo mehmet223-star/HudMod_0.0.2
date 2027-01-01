@@ -23,6 +23,7 @@ public final class Glyph {
         switch (m.cat) {
             case PVP: return SWORD;
             case HUD: return LINES;
+            case VIS: return EYE;
             default: return CUBE;
         }
     }

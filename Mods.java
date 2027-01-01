@@ -430,7 +430,7 @@ final class Mods {
     /** Mixin gerektirmez: istemci tarafında sonsuz süreli, ikonsuz gece görüşü efekti verir. */
     static final class FullbrightMod extends Mod {
         FullbrightMod(boolean en) {
-            super("fullbright", "Fullbright", Cat.UTIL, Items.GLOWSTONE, false, en);
+            super("fullbright", "Fullbright", Cat.VIS, Items.GLOWSTONE, false, en);
         }
 
         @Override

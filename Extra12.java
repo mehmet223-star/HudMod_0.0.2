@@ -132,7 +132,7 @@ final class Extra12 {
         private int airTicks;
 
         JumpMod(boolean en) {
-            super("jumpcircles", "Zıplama Halkaları", Cat.UTIL, Items.SLIME_BALL, false, en);
+            super("jumpcircles", "Zıplama Halkaları", Cat.VIS, Items.SLIME_BALL, false, en);
             interval = 1;
             sTheme = Setting.bool("theme", "Tema rengini kullan", true);
             sCol = Setting.color("col", "Renk (tema kapalıysa)", 5);
@@ -269,7 +269,7 @@ final class Extra12 {
         private int head, count;
 
         TrailMod(boolean en) {
-            super("trail", "Yürüme İzi", Cat.UTIL, Items.LEATHER_BOOTS, false, en);
+            super("trail", "Yürüme İzi", Cat.VIS, Items.LEATHER_BOOTS, false, en);
             interval = 1;
             sStyle = Setting.choice("style", "Stil", 2, "Çizgi", "Gökkuşağı", "Işıltı", "Kurdele",
                     "Ayak izi", "Kıvılcım", "Duman", "Yıldız tozu");
@@ -416,7 +416,7 @@ final class Extra12 {
         private int head;
 
         HitFxMod(boolean en) {
-            super("hitfx", "Vuruş Efekti", Cat.PVP, Items.BLAZE_POWDER, false, en);
+            super("hitfx", "Vuruş Efekti", Cat.VIS, Items.BLAZE_POWDER, false, en);
             sStyle = Setting.choice("style", "Stil", 0, "Kıvılcım", "Halka", "Yıldız", "Kalp", "Parçalar", "Şimşek", "Konfeti");
             sCol = Setting.choice("col", "Renk", 0, "Tema", "Beyaz", "Kırmızı", "Altın", "Mavi", "Gökkuşağı");
             sAmt = Setting.num("amt", "Parçacık sayısı", 4, 16, 2, 10, "");
@@ -575,7 +575,7 @@ final class Extra12 {
         private final Setting sTone, sStr, sVig;
 
         FilterMod(boolean en) {
-            super("screenfilter", "Ekran Filtresi", Cat.UTIL, Items.SPYGLASS, false, en);
+            super("screenfilter", "Ekran Filtresi", Cat.VIS, Items.SPYGLASS, false, en);
             sTone = Setting.choice("tone", "Ton", 0, "Sıcak", "Soğuk", "Gün batımı", "Gece", "Orman", "Tema rengi");
             sStr = Setting.num("str", "Ton şiddeti", 0, 40, 2, 12, "%");
             sVig = Setting.num("vig", "Vinyet", 0, 60, 5, 20, "%");

@@ -28,8 +28,16 @@ final class Cosmetics {
     static final int[] COL = {0xD8344A, 0x2F7BE0, 0x2FB45A, 0xF2C230, 0x8E4FE0, 0x2A2A33, 0xF2F2F2, 0xF28A2A};
     private static final int GOLD = 0xF2C230;
     /** Üçüncü renk bölgesi (aksan); belirtilmeyenlerde altın. */
-    private static final java.util.Map<String, Integer> ACC = java.util.Map.of(
-            "xmas", 0xF4F4F4, "flowers", 0x2FB45A, "foxtail", 0xF4F4F4, "jetpack", 0xFF8A20, "bunny", 0xF4A6C0, "phones", 0xBFC5D0);
+    private static final java.util.Map<String, Integer> ACC = new java.util.HashMap<>(java.util.Map.of(
+            "xmas", 0xF4F4F4, "flowers", 0x2FB45A, "foxtail", 0xF4F4F4, "jetpack", 0xFF8A20, "bunny", 0xF4A6C0, "phones", 0xBFC5D0));
+
+    static {
+        ACC.put("beanie", 0xF4F4F4);
+        ACC.put("viking", 0xC8A040);
+        ACC.put("butterfly", 0xFFE08A);
+        ACC.put("quiver", 0xD8D0C0);
+        ACC.put("shell", 0xE8D8A0);
+    }
 
     /** Dolap ekranındaki önizleme oyuncusunun sahte kimliği (dünya yokken). */
     static final int PREVIEW_ID = -7771;
@@ -50,12 +58,17 @@ final class Cosmetics {
             new C("foxtail", "Tilki Kuyruğu", 1), new C("jetpack", "Jetpack", 1),
             new C("sword", "Sırt Kılıcı", 1),
             new C("orbs", "Süzülen Kristaller", 2), new C("cubes", "Süzülen Küpler", 2),
-            new C("runes", "Süzülen Rünler", 2)};
+            new C("runes", "Süzülen Rünler", 2),
+            new C("beanie", "Bere", 0), new C("pirate", "Korsan Şapkası", 0),
+            new C("viking", "Viking Miğferi", 0), new C("mushroom", "Mantar Şapka", 0),
+            new C("shell", "Kaplumbağa Kabuğu", 1), new C("butterfly", "Kelebek Kanadı", 1),
+            new C("quiver", "Okçu Sadağı", 1),
+            new C("stars", "Süzülen Yıldızlar", 2), new C("hearts", "Süzülen Kalpler", 2)};
 
     /** Her kozmetiğin varsayılan rengi (1 tabanlı palet indeksi). */
     private static final int RELICS = 5;
 
-    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4};
+    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4, 1, 6, 6, 1, 3, 5, 8, 4, 1};
 
     static final Setting[] S = new Setting[ALL.length];
     private static final Identifier[] ID = new Identifier[ALL.length];
@@ -87,8 +100,12 @@ final class Cosmetics {
     }
 
     // ================= Model =================
+    private static java.util.Map<String, Integer> zmap;
+    private static final java.util.Map<Integer, java.util.Map<String, Integer>> ZM = new java.util.HashMap<>();
+
     private static ModelPartData box(ModelPartData p, String n, int zone, float x, float y, float z, float w, float h, float d,
                                      float px, float py, float pz, float rx, float ry, float rz) {
+        if (zmap != null) zmap.put(n, zone);
         int u = (zone & 1) * 64, v = (zone >> 1) * 64;
         return p.addChild(n, ModelPartBuilder.create().uv(u, v).cuboid(x, y, z, w, h, d), ModelTransform.of(px, py, pz, rx, ry, rz));
     }
@@ -101,6 +118,8 @@ final class Cosmetics {
     private static ModelPart build(int i) {
         ModelData md = new ModelData();
         ModelPartData r = md.getRoot();
+        zmap = new java.util.HashMap<>();
+        ZM.put(i, zmap);
         switch (ALL[i].id) {
             case "witch" -> {
                 b(r, "brim", 1, -7, -9, -7, 14, 1, 14);
@@ -305,6 +324,95 @@ final class Cosmetics {
                     b(o, "e", 0, -2.2f, -3.4f, -0.3f, 4.4f, 0.6f, 0.6f);
                 }
             }
+            case "beanie" -> {
+                b(r, "cap", 0, -4.6f, -9.8f, -4.6f, 9.2f, 3.4f, 9.2f);
+                b(r, "rim", 1, -4.9f, -7.4f, -4.9f, 9.8f, 1.5f, 9.8f);
+                b(r, "top", 0, -3.4f, -11.2f, -3.4f, 6.8f, 1.6f, 6.8f);
+                b(r, "pom", 3, -1.6f, -13.8f, -1.6f, 3.2f, 3.2f, 3.2f);
+            }
+            case "pirate" -> {
+                b(r, "base", 0, -4.8f, -9.6f, -4.8f, 9.6f, 2, 9.6f);
+                b(r, "fr", 0, -5.2f, -12.4f, -5.4f, 10.4f, 3.2f, 1.4f);
+                b(r, "bk", 0, -5.2f, -12.4f, 4, 10.4f, 3.2f, 1.4f);
+                b(r, "l", 0, -5.6f, -12.4f, -4, 1.4f, 3.2f, 8);
+                b(r, "rr", 0, 4.2f, -12.4f, -4, 1.4f, 3.2f, 8);
+                b(r, "top", 1, -4, -13.2f, -4, 8, 1, 8);
+                b(r, "sk", 2, -1.4f, -11.6f, -5.9f, 2.8f, 2.2f, 0.5f);
+                b(r, "bn", 2, -2.4f, -10.6f, -5.85f, 4.8f, 0.6f, 0.4f);
+            }
+            case "viking" -> {
+                b(r, "dome", 1, -4.6f, -10.4f, -4.6f, 9.2f, 3, 9.2f);
+                b(r, "top", 1, -3.2f, -11.6f, -3.2f, 6.4f, 1.4f, 6.4f);
+                b(r, "band", 3, -4.9f, -7.6f, -4.9f, 9.8f, 1.3f, 9.8f);
+                b(r, "nose", 1, -0.6f, -7.6f, -5.1f, 1.2f, 4.2f, 0.7f);
+                for (int s = -1; s <= 1; s += 2) {
+                    String n = s < 0 ? "l" : "r";
+                    b(r, "hb" + n, 2, s * 5.0f - 0.9f, -9.6f, -0.9f, 1.8f, 2.4f, 1.8f);
+                    b(r, "hm" + n, 2, s * 5.9f - 0.8f, -12.2f, -0.8f, 1.6f, 3f, 1.6f);
+                    b(r, "ht" + n, 2, s * 6.5f - 0.5f, -14.8f, -0.5f, 1f, 3f, 1f);
+                }
+            }
+            case "mushroom" -> {
+                b(r, "gill", 1, -6, -8.6f, -6, 12, 0.6f, 12);
+                b(r, "cap", 0, -6.5f, -11.2f, -6.5f, 13, 2.8f, 13);
+                b(r, "cap2", 0, -5, -13.4f, -5, 10, 2.4f, 10);
+                b(r, "s1", 2, -3, -13.7f, -2.5f, 2, 0.5f, 2);
+                b(r, "s2", 2, 1, -13.7f, 1, 2.6f, 0.5f, 2.6f);
+                b(r, "s3", 2, 2, -13.7f, -3.5f, 1.6f, 0.5f, 1.6f);
+                b(r, "s4", 2, -6.8f, -10.6f, -1.5f, 0.5f, 1.6f, 2);
+                b(r, "s5", 2, -2, -10.6f, -6.8f, 2, 1.6f, 0.5f);
+            }
+            case "shell" -> {
+                b(r, "rim", 1, -5, -0.2f, 1.9f, 10, 1.4f, 2.8f);
+                b(r, "sh1", 0, -4.5f, 0.8f, 2.2f, 9, 10.4f, 2);
+                b(r, "sh2", 1, -3.5f, 1.6f, 4.1f, 7, 8.6f, 1.3f);
+                b(r, "sh3", 3, -0.5f, 1.6f, 5.3f, 1, 8.6f, 0.5f);
+                b(r, "sh4", 3, -3.5f, 4.2f, 5.3f, 7, 1, 0.5f);
+                b(r, "sh5", 3, -3.5f, 7.6f, 5.3f, 7, 1, 0.5f);
+            }
+            case "butterfly" -> {
+                for (int s = -1; s <= 1; s += 2) {
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 1f, 2.5f, 0, 0, 0);
+                    b(w, "u", 0, s > 0 ? 0 : -12, -10, 0.1f, 12, 9.5f, 0.6f);
+                    b(w, "d", 2, s > 0 ? 0 : -8.5f, 0.5f, 0.1f, 8.5f, 7, 0.6f);
+                    b(w, "pu", 3, s > 0 ? 4 : -8.5f, -7, -0.2f, 4.5f, 4.5f, 0.5f);
+                    b(w, "pd", 1, s > 0 ? 3 : -6.5f, 2.5f, -0.2f, 3.5f, 3f, 0.5f);
+                }
+                b(r, "body", 1, -0.7f, -1, 2.2f, 1.4f, 9, 1.4f);
+            }
+            case "quiver" -> {
+                ModelPartData q = box(r, "q", 1, -1.6f, -4, -1.6f, 3.2f, 13, 3.2f, 2.6f, 4, 3.8f, 0, 0, 0.38f);
+                b(q, "band", 3, -1.9f, -1, -1.9f, 3.8f, 1.2f, 3.8f);
+                b(q, "a1", 2, -1.1f, -8.2f, -0.6f, 0.8f, 4.4f, 0.8f);
+                b(q, "a2", 2, 0.2f, -8.8f, 0.2f, 0.8f, 4.8f, 0.8f);
+                b(q, "a3", 2, -0.5f, -8.0f, 0.5f, 0.8f, 4f, 0.8f);
+                b(q, "f1", 3, -1.3f, -9.8f, -0.8f, 1.2f, 1.6f, 1.2f);
+                b(q, "f2", 3, 0, -10.4f, 0, 1.2f, 1.6f, 1.2f);
+                b(q, "f3", 3, -0.7f, -9.6f, 0.3f, 1.2f, 1.6f, 1.2f);
+                b(r, "st", 0, -4.3f, 0.8f, 2.1f, 8.6f, 1.1f, 0.6f);
+            }
+            case "stars" -> {
+                for (int k = 0; k < RELICS; k++) {
+                    ModelPartData o = box(r, "o" + k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                    b(o, "a", 0, -3.2f, -0.6f, -0.6f, 6.4f, 1.2f, 1.2f);
+                    b(o, "b", 0, -0.6f, -3.2f, -0.6f, 1.2f, 6.4f, 1.2f);
+                    b(o, "c", 0, -0.6f, -0.6f, -3.2f, 1.2f, 1.2f, 6.4f);
+                    b(o, "d", 2, -1.2f, -1.2f, -1.2f, 2.4f, 2.4f, 2.4f);
+                    box(o, "e", 2, -0.5f, -0.5f, -0.5f, 1f, 1f, 1f, 0, 0, 0, 0.785f, 0.785f, 0);
+                }
+            }
+            case "hearts" -> {
+                for (int k = 0; k < RELICS; k++) {
+                    ModelPartData o = box(r, "o" + k, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                    b(o, "lb", 0, -3.5f, -3.4f, -1, 3, 1.4f, 2);
+                    b(o, "rb", 0, 0.5f, -3.4f, -1, 3, 1.4f, 2);
+                    b(o, "r2", 0, -3.8f, -2f, -1, 7.6f, 2.2f, 2);
+                    b(o, "r3", 0, -2.6f, 0.2f, -1, 5.2f, 1.6f, 2);
+                    b(o, "r4", 0, -1.5f, 1.8f, -1, 3f, 1.4f, 2);
+                    b(o, "r5", 1, -0.7f, 3.2f, -1, 1.4f, 1f, 2);
+                    b(o, "hl", 2, -3f, -3f, -1.2f, 1.2f, 1.2f, 0.4f);
+                }
+            }
             default -> {}
         }
         return TexturedModelData.of(md, 128, 128).createModel();
@@ -356,7 +464,7 @@ final class Cosmetics {
                 root.getChild("fr").yScale = k;
             }
         } catch (Throwable ignored) {}
-        if (id.equals("angel") || id.equals("dragon")) {
+        if (id.equals("angel") || id.equals("dragon") || id.equals("butterfly")) {
             float a = (id.equals("angel") ? 0.45f : 0.55f) + 0.13f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8));
             float lift = 0.28f + 0.06f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8) + 0.8);
             try {
@@ -390,6 +498,141 @@ final class Cosmetics {
             if (ALL[i].id.equals("halo")) m.translate(0f, (float) Math.sin(sec * 2.0) * 0.5f / 16f, 0f);
             q.getBatchingQueue(0).submitModelPart(root, m, RenderLayers.entityCutoutNoCull(ID[i]), light, OverlayTexture.DEFAULT_UV, null);
             m.pop();
+        }
+    }
+
+
+    // ================= Kart ikonları (3B, yazılımla çizilip dokuya önbelleğe alınır) =================
+    private static final java.util.Map<Integer, Identifier> ICONS = new java.util.HashMap<>();
+    private static final java.util.Set<Integer> BAD = new java.util.HashSet<>();
+
+    /** Gerçek model küplerinden izometrik, gölgelendirmeli ikon çizer. Başarısızsa false döner (2B ikon kullanılır). */
+    static boolean icon3d(DrawContext c, int idx, int x, int y, int size, int colorIdx) {
+        try {
+            int col = Math.max(1, colorIdx);
+            int key = idx * 16 + col;
+            if (BAD.contains(key)) return false;
+            Identifier id = ICONS.get(key);
+            if (id == null) {
+                id = makeIcon(idx, col, key);
+                if (id == null) { BAD.add(key); return false; }
+                ICONS.put(key, id);
+            }
+            var m = c.getMatrices();
+            m.pushMatrix();
+            m.translate(x, y);
+            float sc = size / 64f;
+            m.scale(sc, sc);
+            c.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, 64, 64, 64, 64);
+            m.popMatrix();
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Identifier makeIcon(int idx, int col, int key) {
+        try {
+            if (PARTS[idx] == null) PARTS[idx] = build(idx);
+            ModelPart root = PARTS[idx];
+            animate(idx, root, 1.3);
+            var zm = ZM.get(idx);
+            int main = COL[col - 1];
+            int[] zc = {main, shade(main, 62), shade(main, 150), ACC.getOrDefault(ALL[idx].id, GOLD)};
+            final double yaw = -0.62, pit = 0.5;
+            final double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+            java.util.List<float[]> cubes = new java.util.ArrayList<>();
+            root.forEachCuboid(new MatrixStack(), (entry, path, index, cb) -> {
+                org.joml.Matrix4f mat = entry.getPositionMatrix();
+                String nm = path.substring(path.lastIndexOf('/') + 1);
+                Integer zn = zm == null ? null : zm.get(nm);
+                float[] o = new float[25];
+                o[24] = zn == null ? 0 : zn;
+                for (int i = 0; i < 8; i++) {
+                    float px = (i & 1) == 0 ? cb.minX : cb.maxX, py = (i & 2) == 0 ? cb.minY : cb.maxY, pz = (i & 4) == 0 ? cb.minZ : cb.maxZ;
+                    var v = mat.transformPosition(new org.joml.Vector3f(px / 16f, py / 16f, pz / 16f));
+                    double xr = v.x * cy - v.z * sy, zr = v.x * sy + v.z * cy;
+                    o[i * 3] = (float) xr;
+                    o[i * 3 + 1] = (float) (v.y * cp - zr * sp);
+                    o[i * 3 + 2] = (float) (v.y * sp + zr * cp);
+                }
+                cubes.add(o);
+            });
+            if (cubes.isEmpty()) return null;
+            float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+            for (float[] o : cubes) for (int i = 0; i < 8; i++) {
+                minx = Math.min(minx, o[i * 3]); maxx = Math.max(maxx, o[i * 3]);
+                miny = Math.min(miny, o[i * 3 + 1]); maxy = Math.max(maxy, o[i * 3 + 1]);
+            }
+            float scale = 54f / Math.max(0.0001f, Math.max(maxx - minx, maxy - miny));
+            float offx = 32 - (minx + maxx) / 2 * scale, offy = 32 - (miny + maxy) / 2 * scale;
+            int[] px = new int[64 * 64];
+            float[] zb = new float[64 * 64];
+            java.util.Arrays.fill(zb, 1e9f);
+            double[] L = {-0.35, -0.65, -0.68};
+            double ln = Math.sqrt(L[0] * L[0] + L[1] * L[1] + L[2] * L[2]);
+            for (float[] o : cubes) {
+                float bcx = 0, bcy = 0, bcz = 0;
+                for (int i = 0; i < 8; i++) { bcx += o[i * 3] / 8; bcy += o[i * 3 + 1] / 8; bcz += o[i * 3 + 2] / 8; }
+                int base = zc[(int) o[24]];
+                for (int a = 0; a < 3; a++) {
+                    int b1 = (a + 1) % 3, b2 = (a + 2) % 3;
+                    for (int sgn = 0; sgn < 2; sgn++) {
+                        int[] q = new int[4];
+                        int[][] pq = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+                        float fcx = 0, fcy = 0, fcz = 0;
+                        for (int k = 0; k < 4; k++) {
+                            q[k] = (sgn << a) | (pq[k][0] << b1) | (pq[k][1] << b2);
+                            fcx += o[q[k] * 3] / 4; fcy += o[q[k] * 3 + 1] / 4; fcz += o[q[k] * 3 + 2] / 4;
+                        }
+                        double nx = fcx - bcx, ny = fcy - bcy, nz = fcz - bcz, nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                        if (nl < 1e-6) continue;
+                        nx /= nl; ny /= nl; nz /= nl;
+                        if (nz >= -0.02) continue;
+                        double lit = Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / ln);
+                        int rgb = shade(base, (int) (52 + 62 * lit));
+                        tri(px, zb, o, q[0], q[1], q[2], scale, offx, offy, rgb);
+                        tri(px, zb, o, q[0], q[2], q[3], scale, offx, offy, rgb);
+                    }
+                }
+            }
+            int[] out = px.clone();
+            for (int yy = 0; yy < 64; yy++) for (int xx = 0; xx < 64; xx++) {
+                if (px[yy * 64 + xx] != 0) continue;
+                boolean edge = false;
+                for (int dy = -1; dy <= 1 && !edge; dy++) for (int dx = -1; dx <= 1; dx++) {
+                    int nx2 = xx + dx, ny2 = yy + dy;
+                    if (nx2 >= 0 && ny2 >= 0 && nx2 < 64 && ny2 < 64 && px[ny2 * 64 + nx2] != 0) { edge = true; break; }
+                }
+                if (edge) out[yy * 64 + xx] = 0x88000000;
+            }
+            NativeImage img = new NativeImage(64, 64, true);
+            for (int yy = 0; yy < 64; yy++) for (int xx = 0; xx < 64; xx++) img.setColorArgb(xx, yy, out[yy * 64 + xx]);
+            Identifier id = Identifier.of("hudmod", "icon3d_" + key);
+            MinecraftClient.getInstance().getTextureManager().registerTexture(id, (AbstractTexture) Extra4.makeTexture(img));
+            return id;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void tri(int[] px, float[] zb, float[] o, int i0, int i1, int i2, float sc, float ox, float oy, int rgb) {
+        float x0 = o[i0 * 3] * sc + ox, y0 = o[i0 * 3 + 1] * sc + oy, z0 = o[i0 * 3 + 2];
+        float x1 = o[i1 * 3] * sc + ox, y1 = o[i1 * 3 + 1] * sc + oy, z1 = o[i1 * 3 + 2];
+        float x2 = o[i2 * 3] * sc + ox, y2 = o[i2 * 3 + 1] * sc + oy, z2 = o[i2 * 3 + 2];
+        int minx = Math.max(0, (int) Math.floor(Math.min(x0, Math.min(x1, x2)))), maxx = Math.min(63, (int) Math.ceil(Math.max(x0, Math.max(x1, x2))));
+        int miny = Math.max(0, (int) Math.floor(Math.min(y0, Math.min(y1, y2)))), maxy = Math.min(63, (int) Math.ceil(Math.max(y0, Math.max(y1, y2))));
+        float den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (Math.abs(den) < 1e-6f) return;
+        for (int yy = miny; yy <= maxy; yy++) for (int xx = minx; xx <= maxx; xx++) {
+            float fx = xx + 0.5f, fy = yy + 0.5f;
+            float a = ((y1 - y2) * (fx - x2) + (x2 - x1) * (fy - y2)) / den;
+            float b = ((y2 - y0) * (fx - x2) + (x0 - x2) * (fy - y2)) / den;
+            float cc = 1 - a - b;
+            if (a < -0.02f || b < -0.02f || cc < -0.02f) continue;
+            float z = a * z0 + b * z1 + cc * z2;
+            int k = yy * 64 + xx;
+            if (z < zb[k]) { zb[k] = z; px[k] = 0xFF000000 | rgb; }
         }
     }
 

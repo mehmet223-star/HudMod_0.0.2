@@ -19,7 +19,7 @@ import java.util.Map;
 /** Rift Client ana menüsü: profiller, kategori filtreleri, modül kartları, waypointler, ayarlar. */
 public class ModMenuScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, GREEN = 0xFF2BAA5F, RED = 0xFFC4244A;
-    private static final String[] CHIPS = {"Hepsi", "HUD", "PvP", "Utility"};
+    private static final String[] CHIPS = {"Hepsi", "HUD", "PvP", "Utility", "Visual"};
     private static final String[] TABS_L = {"Modlar", "Waypoints", "Sunucular", "Galeri", "Ayarlar"};
     private static final String[] TABS_S = {"Modlar", "WP", "SRV", "Galeri", "Ayar"};
     private static final String[] SET_CHIPS = {"Hepsi", "Görünüm", "HUD", "Editör", "Profil", "Tuşlar"};
@@ -30,6 +30,8 @@ public class ModMenuScreen extends Screen {
     private float ulX = -1, ulW, ulTX, ulTW;
     private long enterAt = System.currentTimeMillis();
     private int tab, filter;
+    private float listScroll;
+    private static int lastFilter;
     private Mod opt, hoverMod;
     private Setting dragSet;
     private int dragX;
@@ -59,6 +61,7 @@ public class ModMenuScreen extends Screen {
     public ModMenuScreen(Mod opt) {
         super(Text.literal("Rift Client"));
         this.opt = opt;
+        this.filter = lastFilter;
     }
 
     @Override
@@ -831,7 +834,7 @@ public class ModMenuScreen extends Screen {
             int cx = gx;
             for (int i = 0; i < CHIPS.length; i++) {
                 int w = Ui.sw(textRenderer, CHIPS[i]) + 14;
-                if (Gfx.in(mx, my, cx, py + HEAD + 4, w, 14)) { click(); filter = i; scroll = scrollT = 0; return true; }
+                if (Gfx.in(mx, my, cx, py + HEAD + 4, w, 14)) { click(); filter = i; lastFilter = i; scroll = scrollT = 0; return true; }
                 cx += w + 4;
             }
             if (my >= gy && my <= gy + gh) {
@@ -853,6 +856,7 @@ public class ModMenuScreen extends Screen {
                     if (b == 1 || Gfx.in(mx, my, gr[0], gr[1], gr[2], gr[3])) {
                         click();
                         opt = l.get(i);
+                        listScroll = scrollT;
                         scroll = scrollT = 0;
                         return true;
                     }
@@ -918,7 +922,7 @@ public class ModMenuScreen extends Screen {
         }
 
         if (opt != null) {
-            if (Gfx.in(mx, my, gx, py + HEAD + 4, 58, 14)) { click(); opt = null; scroll = scrollT = 0; return true; }
+            if (Gfx.in(mx, my, gx, py + HEAD + 4, 58, 14)) { click(); opt = null; scroll = scrollT = listScroll; return true; }
             if (Gfx.in(mx, my, gx + gw - 62, py + HEAD + 4, 62, 14)) {
                 click();
                 for (Setting s : opt.settings) s.reset();

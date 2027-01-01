@@ -387,7 +387,8 @@ public class SkinScreen extends Screen {
             Ui.center(c, textRenderer, "—", tcx, y + 22, DIM, false);
         } else if (r.type == 2) {
             int cv = Cosmetics.S[r.idx - 1].value;
-            Cosmetics.icon(c, r.idx - 1, tcx - 16, y + 8, 2, cv > 0 ? cv : Cosmetics.DEF[r.idx - 1]);
+            int icol = cv > 0 ? cv : Cosmetics.DEF[r.idx - 1];
+            if (!Cosmetics.icon3d(c, r.idx - 1, tcx - 24, y + 4, 48, icol)) Cosmetics.icon(c, r.idx - 1, tcx - 16, y + 8, 2, icol);
         } else if (r.type == 0) {
             BufferedImage im = img(r.e, false);
             if (im != null) cubeHead(c, im, tcx - 18, y + 16, 3);

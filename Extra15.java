@@ -39,7 +39,7 @@ final class Extra15 {
         final Setting sStyle, sStars, sFog, sFogCol;
 
         SkyMod(boolean en) {
-            super("customsky", "Gökyüzü & Sis", Cat.UTIL, Items.ENDER_EYE, false, en);
+            super("customsky", "Gökyüzü & Sis", Cat.VIS, Items.ENDER_EYE, false, en);
             sStyle = Setting.choice("style", "Gökyüzü", 0, NAMES);
             sStars = Setting.bool("stars", "Yıldızlar", true);
             sFog = Setting.choice("fog", "Sis yoğunluğu", 2, "Yok (uzak)", "Hafif", "Normal", "Yoğun", "Çok yoğun");

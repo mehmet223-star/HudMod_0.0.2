@@ -13,7 +13,7 @@ import java.util.List;
 /** Tüm modüllerin tabanı. HUD modülleri ekranda çizilir, diğerleri sadece tick'te çalışır. */
 public abstract class Mod {
     public enum Cat {
-        HUD("HUD"), PVP("PVP"), UTIL("UTILITY");
+        HUD("HUD"), PVP("PVP"), UTIL("UTILITY"), VIS("VISUAL");
         public final String label;
         Cat(String l) { label = l; }
     }

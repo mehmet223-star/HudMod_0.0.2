@@ -29,8 +29,8 @@ final class Extra14 {
         private long counter;
 
         RelicMod(boolean en) {
-            super("relics", "Floating Relics", Cat.UTIL, Items.AMETHYST_SHARD, false, en);
-            sStyle = Setting.choice("style", "Stil", 0, "Yıldızlar", "Elmaslar", "Küreler", "Kalpler", "Kar taneleri", "Halkalar");
+            super("relics", "Floating Relics", Cat.VIS, Items.AMETHYST_SHARD, false, en);
+            sStyle = Setting.choice("style", "Stil", 0, "Yıldızlar", "Elmaslar", "Küreler", "Kalpler", "Kar taneleri", "Halkalar", "Ateş böcekleri");
             sCol = Setting.color("col", "Renk", 5);
             sCnt = Setting.num("cnt", "Adet", 3, CAP, 1, 10, "");
             sRad = Setting.num("rad", "Alan", 2, 10, 1, 5, " blok");
@@ -123,6 +123,12 @@ final class Extra14 {
                         Fx.ring(c, px, py, r, 16, (a << 24) | rgb, Math.max(1, r / 5));
                         Fx.ring(c, px, py, r * 0.55, 12, (a / 2 << 24) | soft, 1);
                         Fx.disc(c, px, py, Math.max(1, r / 6), (a << 24) | 0xFFFFFF);
+                    }
+                    case 6 -> {
+                        double pl = 0.55 + 0.45 * Math.sin(el * 3.2 + Fx.rnd(s, 13) * 6.28);
+                        int ra = (int) (a * pl);
+                        Fx.glow(c, px, py, Math.max(2, r * 9 / 10), rgb, ra);
+                        Fx.disc(c, px, py, Math.max(1, r / 4), (ra << 24) | 0xFFFFFF);
                     }
                     default -> {
                         Fx.sparkle(c, px, py, r, (a << 24) | soft);
