@@ -36,7 +36,7 @@ final class Extra15 {
     }
 
     static final class SkyMod extends Mod {
-        final Setting sStyle, sStars, sFog, sFogCol;
+        final Setting sStyle, sStars, sFog, sFogCol, sShoot, sMoon, sPlan, sAur, sNeb;
 
         SkyMod(boolean en) {
             super("customsky", "Gökyüzü & Sis", Cat.VIS, Items.ENDER_EYE, false, en);
@@ -44,7 +44,17 @@ final class Extra15 {
             sStars = Setting.bool("stars", "Yıldızlar", true);
             sFog = Setting.choice("fog", "Sis yoğunluğu", 2, "Yok (uzak)", "Hafif", "Normal", "Yoğun", "Çok yoğun");
             sFogCol = Setting.bool("fogcol", "Sis rengi gökyüzüne uysun", true);
+            sShoot = Setting.choice("shoot", "Kayan yıldızlar", 2, "Kapalı", "Az", "Orta", "Çok");
+            sMoon = Setting.bool("bigmoon", "Parlak ay", true);
+            sPlan = Setting.bool("planets", "Gezegenler", true);
+            sAur = Setting.bool("aurora", "Aurora", true);
+            sNeb = Setting.bool("nebula", "Nebula bulutları (ağır)", false);
             add(sStyle);
+            add(sShoot);
+            add(sMoon);
+            add(sPlan);
+            add(sAur);
+            add(sNeb);
             add(sStars);
             add(sFog);
             add(sFogCol);

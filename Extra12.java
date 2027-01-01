@@ -56,6 +56,7 @@ final class Extra12 {
     }
 
     static void overlay(DrawContext c, MinecraftClient mc, int sw, int sh) {
+        Extra17.overlay(c, mc, sw, sh);
         if (filter != null && filter.active) filter.render(c, mc, sw, sh);
         if (jump != null && jump.active) jump.render(c, mc, sw, sh);
         if (trail != null && trail.active) trail.render(c, mc, sw, sh);

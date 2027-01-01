@@ -177,7 +177,12 @@ final class Extra16 {
     // ================= Yağmur Sıçramaları =================
     static final class RainMod extends Mod {
         private static final int CAP = 40;
-        private final Setting sTheme, sCol, sDen, sRad, sStyle;
+        private final Setting sTheme, sCol, sDen, sRad, sStyle, sPud;
+        private static final int PC = 10;
+        private final double[] pdx = new double[PC], pdy = new double[PC], pdz = new double[PC], pdr = new double[PC];
+        private final long[] pdt = new long[PC], pds = new long[PC];
+        private int pdHead;
+        private float wet;
         private final double[] rx = new double[CAP], ry = new double[CAP], rz = new double[CAP];
         private final long[] rt = new long[CAP];
         private int head;
@@ -191,7 +196,9 @@ final class Extra16 {
             sCol = Setting.color("col", "Renk", 5);
             sDen = Setting.num("den", "Yoğunluk", 1, 5, 1, 3, "");
             sRad = Setting.num("rad", "Alan", 3, 8, 1, 6, " blok");
+            sPud = Setting.bool("pud", "Islak zemin (su birikintileri)", true);
             add(sStyle);
+            add(sPud);
             add(sTheme);
             add(sDen);
             add(sRad);
@@ -206,7 +213,8 @@ final class Extra16 {
             float rg = mc.world.getRainGradient(1f);
             boolean anyLive = false;
             for (int i = 0; i < CAP; i++) if (rt[i] != 0) { anyLive = true; break; }
-            if (rg < 0.1f && !anyLive) return;
+            wet = rg > 0.1f ? Math.min(1f, wet + (float) dt / 7f) : Math.max(0f, wet - (float) dt / 12f);
+            if (rg < 0.1f && !anyLive && wet < 0.02f) return;
             var rnd = java.util.concurrent.ThreadLocalRandom.current();
             if (rg > 0.1f && mc.world.getDimension().hasSkyLight()) {
                 acc += dt * sDen.value * 7.0 * rg;
@@ -221,6 +229,7 @@ final class Extra16 {
                     rx[k] = x; ry[k] = top + 0.02; rz[k] = z; rt[k] = now;
                 }
             }
+            if (sPud.on()) puddles(c, mc, p, now, rg, sw, sh);
             int rgb = sTheme.on() ? 0xBFE6FF : (Mods.colorOf(sCol.value, 0xFF55FFFF) & 0xFFFFFF);
             Wire w = null;
             int st = sStyle.value;
@@ -241,6 +250,71 @@ final class Extra16 {
                 }
                 ringGround(w, c, rx[k], ry[k], rz[k], r, a, rgb);
                 if (st == 1 && t > 0.2f) ringGround(w, c, rx[k], ry[k], rz[k], r * 0.55, a * 2 / 3, rgb);
+            }
+        }
+
+        private void puddles(DrawContext c, MinecraftClient mc, net.minecraft.entity.player.PlayerEntity p, long now, float rg, int sw, int sh) {
+            var rnd = java.util.concurrent.ThreadLocalRandom.current();
+            if (wet < 0.02f) { for (int i = 0; i < PC; i++) pdt[i] = 0; return; }
+            if (rg > 0.1f && rnd.nextInt(25) == 0 && mc.world.getDimension().hasSkyLight()) {
+                double ang = rnd.nextDouble() * Math.PI * 2, r = 1.5 + rnd.nextDouble() * 6;
+                double x = p.getX() + Math.cos(ang) * r, z = p.getZ() + Math.sin(ang) * r;
+                int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+                int top = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, ix, iz);
+                boolean flat = Math.abs(top - p.getY()) <= 2.5
+                        && mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, ix + 1, iz) == top
+                        && mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, ix - 1, iz) == top
+                        && mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, ix, iz + 1) == top
+                        && mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, ix, iz - 1) == top;
+                if (flat) {
+                    int k = pdHead;
+                    pdHead = (pdHead + 1) % PC;
+                    pdx[k] = x; pdy[k] = top + 0.015; pdz[k] = z;
+                    pdr[k] = 0.55 + rnd.nextDouble() * 0.8;
+                    pdt[k] = now;
+                    pds[k] = rnd.nextLong();
+                }
+            }
+            Wire w = null;
+            int rgb = 0x9DB4CC;
+            var sk = Extra15.sky;
+            if (sk != null && sk.active && Extra15.on(mc.world)) rgb = Fx.mix(sk.cur()[1], 0xFFFFFF, 0.3f);
+            int N = 9;
+            for (int k = 0; k < PC; k++) {
+                if (pdt[k] == 0) continue;
+                double grow = Math.min(1.0, (now - pdt[k]) / 5000.0) * wet;
+                if (grow < 0.05) continue;
+                if (w == null) w = Wire.of(mc, sw, sh, Wire.partial());
+                double[] pc = w.proj(pdx[k], pdy[k], pdz[k]);
+                if (pc == null || pc[2] > 24) continue;
+                double[] px = new double[N], pz = new double[N];
+                for (int i = 0; i < N; i++) {
+                    double a = i * Math.PI * 2 / N;
+                    double rr = pdr[k] * grow * (0.7 + 0.3 * Fx.rnd(pds[k], i));
+                    px[i] = pdx[k] + Math.cos(a) * rr;
+                    pz[i] = pdz[k] + Math.sin(a) * rr;
+                }
+                int th = (int) Math.max(1, Math.ceil(w.ppb(pc[2]) * 0.16)) + 1;
+                int al = (int) (95 * grow);
+                double zmin = 1e9, zmax = -1e9;
+                for (int i = 0; i < N; i++) { zmin = Math.min(zmin, pz[i]); zmax = Math.max(zmax, pz[i]); }
+                for (double zz = zmin + 0.05; zz < zmax; zz += 0.16) {
+                    double xa = 1e9, xb = -1e9;
+                    for (int i = 0; i < N; i++) {
+                        int j = (i + 1) % N;
+                        if ((pz[i] - zz) * (pz[j] - zz) > 0 || pz[i] == pz[j]) continue;
+                        double x = px[i] + (px[j] - px[i]) * (zz - pz[i]) / (pz[j] - pz[i]);
+                        xa = Math.min(xa, x);
+                        xb = Math.max(xb, x);
+                    }
+                    if (xb > xa) w.seg(c, xa, pdy[k], zz, xb, pdy[k], zz, (al << 24) | rgb, th);
+                }
+                for (int i = 0; i < N; i++) {
+                    int j = (i + 1) % N;
+                    w.seg(c, px[i], pdy[k], pz[i], px[j], pdy[k], pz[j], ((int) (al * 1.3) << 24) | Fx.mix(rgb, 0xFFFFFF, 0.4f), 1);
+                }
+                double gx = pdx[k] - pdr[k] * grow * 0.25, gz = pdz[k] - pdr[k] * grow * 0.15;
+                w.seg(c, gx, pdy[k], gz, gx + pdr[k] * grow * 0.4, pdy[k], gz, ((int) (al * 1.6) << 24) | 0xFFFFFF, 2);
             }
         }
 
