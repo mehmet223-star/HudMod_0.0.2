@@ -409,9 +409,9 @@ public class SkinScreen extends Screen {
             int hw = Math.round(7 * Math.min(1.3f, tf[0])), hh = Math.round(7 * Math.min(1.3f, tf[1]));
             int bw = Math.round(11 * Math.min(1.4f, tf[0])), bh = Math.round(16 * Math.min(1.25f, tf[1]));
             if (r.idx == 7) { bw = 13; bh = 16; hw = 8; hh = 8; }
-            int base = y + 46, pc = 0xFF000000 | (acc & 0xFFFFFF);
-            c.fill(tcx - bw / 2, base - bh, tcx + bw / 2, base, Anim.mix(pc, 0xFF000000, 0.25f));
-            c.fill(tcx - hw / 2, base - bh - hh, tcx + hw / 2, base - bh, pc);
+            int gb = y + 46, pc = 0xFF000000 | (acc & 0xFFFFFF);
+            c.fill(tcx - bw / 2, gb - bh, tcx + bw / 2, gb, Anim.mix(pc, 0xFF000000, 0.25f));
+            c.fill(tcx - hw / 2, gb - bh - hh, tcx + hw / 2, gb - bh, pc);
         } else if (r.type == 4) {
             int pl = 0xFF000000 | (acc & 0xFFFFFF);
             c.fill(tcx - 1, y + 16, tcx + 2, y + 40, pl);
