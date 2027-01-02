@@ -37,6 +37,9 @@ final class Cosmetics {
         ACC.put("butterfly", 0xFFE08A);
         ACC.put("quiver", 0xD8D0C0);
         ACC.put("shell", 0xE8D8A0);
+        ACC.put("petender", 0xC850FF);
+        ACC.put("petdragon", 0xF2C230);
+        ACC.put("petbee", 0x2A2A33);
     }
 
     /** Dolap ekranındaki önizleme oyuncusunun sahte kimliği (dünya yokken). */
@@ -63,12 +66,15 @@ final class Cosmetics {
             new C("viking", "Viking Miğferi", 0), new C("mushroom", "Mantar Şapka", 0),
             new C("shell", "Kaplumbağa Kabuğu", 1), new C("butterfly", "Kelebek Kanadı", 1),
             new C("quiver", "Okçu Sadağı", 1),
-            new C("stars", "Süzülen Yıldızlar", 2), new C("hearts", "Süzülen Kalpler", 2)};
+            new C("stars", "Süzülen Yıldızlar", 2), new C("hearts", "Süzülen Kalpler", 2),
+            new C("petcreeper", "Minik Creeper", 3), new C("petghast", "Minik Ghast", 3),
+            new C("petdragon", "Minik Ejderha", 3), new C("petender", "Minik Enderman", 3),
+            new C("petslime", "Minik Slime", 3), new C("petbee", "Minik Arı", 3)};
 
     /** Her kozmetiğin varsayılan rengi (1 tabanlı palet indeksi). */
     private static final int RELICS = 5;
 
-    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4, 1, 6, 6, 1, 3, 5, 8, 4, 1};
+    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4, 1, 6, 6, 1, 3, 5, 8, 4, 1, 3, 7, 1, 6, 3, 4};
 
     static final Setting[] S = new Setting[ALL.length];
     private static final Identifier[] ID = new Identifier[ALL.length];
@@ -413,6 +419,77 @@ final class Cosmetics {
                     b(o, "hl", 2, -3f, -3f, -1.2f, 1.2f, 1.2f, 0.4f);
                 }
             }
+            case "petcreeper" -> {
+                b(r, "h", 0, -3, -9, -3, 6, 6, 6);
+                b(r, "e1", 1, -2.2f, -7.2f, -3.2f, 1.6f, 1.6f, 0.4f);
+                b(r, "e2", 1, 0.6f, -7.2f, -3.2f, 1.6f, 1.6f, 0.4f);
+                b(r, "m1", 1, -1, -5.6f, -3.2f, 2, 2.4f, 0.4f);
+                b(r, "m2", 1, -1.6f, -4.6f, -3.2f, 0.6f, 1.6f, 0.4f);
+                b(r, "m3", 1, 1, -4.6f, -3.2f, 0.6f, 1.6f, 0.4f);
+                b(r, "b", 0, -2.5f, -3, -2, 5, 7, 4);
+                b(r, "f1", 1, -2.5f, 4, -2.5f, 2.4f, 3, 2.2f);
+                b(r, "f2", 1, 0.1f, 4, -2.5f, 2.4f, 3, 2.2f);
+                b(r, "f3", 1, -2.5f, 4, 0.3f, 2.4f, 3, 2.2f);
+                b(r, "f4", 1, 0.1f, 4, 0.3f, 2.4f, 3, 2.2f);
+            }
+            case "petghast" -> {
+                b(r, "b", 2, -5, -5, -5, 10, 10, 10);
+                b(r, "e1", 1, -3.6f, -1, -5.2f, 2.6f, 3.2f, 0.4f);
+                b(r, "e2", 1, 1, -1, -5.2f, 2.6f, 3.2f, 0.4f);
+                b(r, "m", 1, -1, 2.6f, -5.2f, 2, 1.4f, 0.4f);
+                b(r, "t1", 0, -4.2f, 5, -4.2f, 1.6f, 5, 1.6f);
+                b(r, "t2", 0, 2.6f, 5, -4.2f, 1.6f, 5, 1.6f);
+                b(r, "t3", 0, -4.2f, 5, 2.6f, 1.6f, 5, 1.6f);
+                b(r, "t4", 0, 2.6f, 5, 2.6f, 1.6f, 5, 1.6f);
+                b(r, "t5", 0, -0.8f, 5, -0.8f, 1.6f, 6, 1.6f);
+            }
+            case "petdragon" -> {
+                b(r, "b", 0, -2.5f, -2, -4, 5, 4, 9);
+                b(r, "h", 0, -2, -2.6f, -8.5f, 4, 3.6f, 4.5f);
+                b(r, "sn", 1, -1.2f, -1.2f, -11, 2.4f, 1.6f, 2.6f);
+                b(r, "hl", 3, -1.9f, -4.4f, -6.5f, 0.8f, 1.8f, 0.8f);
+                b(r, "hr", 3, 1.1f, -4.4f, -6.5f, 0.8f, 1.8f, 0.8f);
+                b(r, "ey", 3, -1.5f, -1.5f, -8.8f, 0.8f, 0.8f, 0.4f);
+                b(r, "t1", 0, -1.2f, -1.2f, 5, 2.4f, 2.4f, 4);
+                b(r, "t2", 1, -0.8f, -0.8f, 9, 1.6f, 1.6f, 3.5f);
+                b(r, "sp", 3, -0.4f, -3.2f, -2, 0.8f, 1.2f, 6);
+                for (int s = -1; s <= 1; s += 2) {
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 2.4f, -2f, -1f, 0, 0, 0);
+                    b(w, "a", 0, s > 0 ? 0 : -9, -0.5f, 0, 9, 1, 1);
+                    b(w, "m", 1, s > 0 ? 0.5f : -8.5f, -0.2f, 0.4f, 8, 0.4f, 5.5f);
+                }
+            }
+            case "petender" -> {
+                b(r, "l1", 1, -1.6f, -8, -0.6f, 1.2f, 8, 1.2f);
+                b(r, "l2", 1, 0.4f, -8, -0.6f, 1.2f, 8, 1.2f);
+                b(r, "t", 1, -2.2f, -13, -1.2f, 4.4f, 5, 2.4f);
+                b(r, "a1", 1, -3.4f, -13, -0.6f, 1.2f, 8, 1.2f);
+                b(r, "a2", 1, 2.2f, -13, -0.6f, 1.2f, 8, 1.2f);
+                b(r, "h", 1, -2.4f, -17.6f, -2.4f, 4.8f, 4.8f, 4.8f);
+                b(r, "e1", 3, -2f, -15.8f, -2.6f, 1.6f, 0.8f, 0.3f);
+                b(r, "e2", 3, 0.4f, -15.8f, -2.6f, 1.6f, 0.8f, 0.3f);
+            }
+            case "petslime" -> {
+                b(r, "b", 0, -3, -5, -3, 6, 5, 6);
+                b(r, "i", 2, -1.8f, -4.2f, -1.8f, 3.6f, 3.6f, 3.6f);
+                b(r, "e1", 1, -2.4f, -3.6f, -3.1f, 1.3f, 1.3f, 0.3f);
+                b(r, "e2", 1, 1.1f, -3.6f, -3.1f, 1.3f, 1.3f, 0.3f);
+                b(r, "m", 1, -0.5f, -1.8f, -3.1f, 1, 0.6f, 0.3f);
+            }
+            case "petbee" -> {
+                b(r, "b", 0, -2.5f, -4, -3.5f, 5, 5, 7);
+                b(r, "s1", 1, -2.7f, -4.1f, -1.8f, 5.4f, 5.2f, 1.3f);
+                b(r, "s2", 1, -2.7f, -4.1f, 0.8f, 5.4f, 5.2f, 1.3f);
+                b(r, "st", 1, -0.5f, -1.5f, 3.5f, 1, 1, 1.6f);
+                b(r, "e1", 1, -2.7f, -3f, -3.7f, 1.4f, 1.6f, 0.4f);
+                b(r, "e2", 1, 1.3f, -3f, -3.7f, 1.4f, 1.6f, 0.4f);
+                b(r, "an1", 1, -1.6f, -5.5f, -3.4f, 0.5f, 1.8f, 0.5f);
+                b(r, "an2", 1, 1.1f, -5.5f, -3.4f, 0.5f, 1.8f, 0.5f);
+                for (int s = -1; s <= 1; s += 2) {
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, -4f, -0.5f, 0, 0, 0);
+                    b(w, "m", 2, s > 0 ? 0 : -5, -0.2f, 0, 5, 0.4f, 3);
+                }
+            }
             default -> {}
         }
         return TexturedModelData.of(md, 128, 128).createModel();
@@ -454,6 +531,24 @@ final class Cosmetics {
                     o.yaw = (float) (sec * 2.2 * spin + k) + (spin == 0f ? (float) (-a + Math.PI / 2) : 0f);
                     if (id.equals("cubes")) o.pitch = (float) (sec * 1.3 + k);
                 }
+            } catch (Throwable ignored) {}
+        }
+        if (ALL[i].cat == 3) {
+            try {
+                float bob = (float) Math.sin(sec * 2.2) * 1.6f;
+                root.setOrigin(-11f + (float) Math.sin(sec * 0.8) * 1.2f, -1f + bob, (float) Math.sin(sec * 0.9) * 2f);
+                root.yaw = (float) Math.sin(sec * 0.7) * 0.45f;
+                float flap = (float) Math.sin(sec * 18);
+                if (id.equals("petdragon")) {
+                    root.getChild("wl").roll = 0.2f + flap * 0.5f;
+                    root.getChild("wr").roll = -0.2f - flap * 0.5f;
+                }
+                if (id.equals("petbee")) {
+                    root.getChild("wl").roll = 0.3f + flap * 0.6f;
+                    root.getChild("wr").roll = -0.3f - flap * 0.6f;
+                }
+                if (id.equals("petslime")) root.yScale = 1f + 0.12f * (float) Math.sin(sec * 3.2);
+                if (id.equals("petghast")) root.pitch = (float) Math.sin(sec * 1.3) * 0.08f;
             } catch (Throwable ignored) {}
         }
         try {

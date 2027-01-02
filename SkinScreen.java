@@ -22,7 +22,7 @@ import java.util.Set;
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
-    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler", "Kombinler"};
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler", "Kombinler", "Petler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
     /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin, 2 = kozmetik; idx 0 = "kapalı". */
@@ -177,6 +177,7 @@ public class SkinScreen extends Screen {
             for (int i = 0; i < outfits.size(); i++) rows.add(new Row(3, i + 1, null, outfits.get(i).name));
             return;
         }
+        if (cat == 7) for (int i = 0; i < Cosmetics.ALL.length; i++) if (Cosmetics.ALL[i].cat() == 3) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         if (cat >= 2 && cat <= 5) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 5 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         List<Row> out = new ArrayList<>();
         for (Row r : all) {
@@ -241,7 +242,7 @@ public class SkinScreen extends Screen {
         MinecraftClient.getInstance().setScreen(parent);
     }
 
-    private int catStep() { return ph >= 270 ? 26 : 24; }
+    private int catStep() { return ph >= 300 ? 26 : ph >= 260 ? 23 : 21; }
 
     private void layout() {
         pw = Math.min(width - 16, 520);
@@ -300,6 +301,7 @@ public class SkinScreen extends Screen {
             Ui.text(c, textRenderer, CATS[i], px + 15, sy + 7, sel ? TEXT : DIM, false);
             int worn = i == 0 ? (m.sSkin.value > 0 ? 1 : 0) : i == 1 ? (m.sCape.value > 0 ? 1 : 0) : 0;
             if (i >= 2 && i <= 4) for (int k = 0; k < Cosmetics.ALL.length; k++) if (Cosmetics.ALL[k].cat() == i - 2 && Cosmetics.S[k].value > 0) worn++;
+            if (i == 7) for (int k = 0; k < Cosmetics.ALL.length; k++) if (Cosmetics.ALL[k].cat() == 3 && Cosmetics.S[k].value > 0) worn++;
             if (worn > 0) {
                 Gfx.rrect(c, px + 8 + sideW - 14, sy + 7, 8, 8, 0xFF3DDC84, true);
                 Ui.center(c, textRenderer, String.valueOf(worn), px + 8 + sideW - 10, sy + 7, 0xFF08210F, false);
