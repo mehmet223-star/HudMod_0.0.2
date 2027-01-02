@@ -23,10 +23,12 @@ jobs:
       - name: Kaynaklari topla
         run: |
           mkdir -p out
-          J=$(find ~/.gradle .gradle -name "*minecraft*sources.jar" 2>/dev/null | head -1)
-          echo "$J"
-          mkdir -p ex && cd ex && unzip -q "$J" 'net/minecraft/client/render/*' 'net/minecraft/client/gl/*' 'com/mojang/blaze3d/*' 'net/minecraft/client/texture/*' 'net/minecraft/client/gui/DrawContext.java' || true
+          find / -name "*sources*.jar" -size +3M 2>/dev/null | head -20
+          J=$(find / -name "*sources*.jar" -size +3M 2>/dev/null | grep -i "minecraft" | head -1)
+          echo "KULLANILAN: $J"
+          mkdir -p ex && cd ex && unzip -q "$J" 'net/minecraft/client/render/*' 'net/minecraft/client/gl/*' 'com/mojang/blaze3d/*' 'net/minecraft/client/texture/*' 'net/minecraft/client/gui/DrawContext.java'
           cd .. && tar czf out/mc-src-client.tgz ex
+          ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: mcsrc
