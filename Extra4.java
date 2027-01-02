@@ -281,6 +281,7 @@ final class Extra4 {
             add(sModel);
             add(sReload);
             for (Setting cs : Cosmetics.S) add(cs);
+            add(Cosmetics.TF);
             rescan(); // ayarlar yüklenmeden önce seçenek listeleri dolu olsun
         }
 

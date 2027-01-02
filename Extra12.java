@@ -18,6 +18,26 @@ final class Extra12 {
     static HitFxMod hitfx;
     static FilterMod filter;
 
+    // ---- Dolap "Efektler" sekmesi için ortak erişim: 0 = iz, 1 = zıplama, 2 = vuruş ----
+    static final String[] FX_KIND = {"İz", "Zıplama", "Vuruş"};
+    static final String[][] FX_STY = {
+            {"Çizgi", "Gökkuşağı", "Işıltı", "Kurdele", "Ayak izi", "Kıvılcım", "Duman", "Yıldız tozu"},
+            {"Tek halka", "Çift halka", "Dalga", "Gökkuşağı", "Kesikli", "Yıldız", "Çiçek", "Spiral", "Gezegen", "Parıltı"},
+            {"Kıvılcım", "Halka", "Yıldız", "Kalp", "Parçalar", "Şimşek", "Konfeti"}};
+
+    static Mod fxMod(int kind) { return kind == 0 ? trail : kind == 1 ? jump : hitfx; }
+
+    static Setting fxStyle(int kind) { return kind == 0 ? trail.sStyle : kind == 1 ? jump.sStyle : hitfx.sStyle; }
+
+    static boolean fxOn(int kind, int style) { return fxMod(kind).enabled && fxStyle(kind).value == style; }
+
+    /** Aynı stil tekrar seçilirse efekt kapanır. */
+    static void fxPick(int kind, int style) {
+        if (fxOn(kind, style)) { fxMod(kind).enabled = false; return; }
+        fxStyle(kind).value = style;
+        fxMod(kind).enabled = true;
+    }
+
     static void init() {
         jump = new JumpMod(false);
         jump.desc = "Zıpladığında veya yere indiğinde ayaklarının altında yayılan, renkli ve solan halka. Sadece görseldir.";
@@ -124,7 +144,7 @@ final class Extra12 {
     // ================= Zıplama Halkaları =================
     static final class JumpMod extends Mod {
         private static final int CAP = 6;
-        private final Setting sCol, sTheme, sSize, sDur, sTh, sJump, sLand, sStyle;
+        final Setting sCol, sTheme, sSize, sDur, sTh, sJump, sLand, sStyle;
         private final double[] rx = new double[CAP], ry = new double[CAP], rz = new double[CAP];
         private final long[] rt = new long[CAP];
         private final boolean[] rl = new boolean[CAP];
@@ -264,7 +284,7 @@ final class Extra12 {
     // ================= Yürüme İzi =================
     static final class TrailMod extends Mod {
         private static final int CAP = 28;
-        private final Setting sTheme, sCol, sDur, sLen, sTh, sStyle;
+        final Setting sTheme, sCol, sDur, sLen, sTh, sStyle;
         private final double[] tx = new double[CAP], ty = new double[CAP], tz = new double[CAP];
         private final long[] tt = new long[CAP];
         private int head, count;
@@ -410,7 +430,7 @@ final class Extra12 {
     // ================= Vuruş Efekti =================
     static final class HitFxMod extends Mod {
         private static final int CAP = 8;
-        private final Setting sCol, sAmt, sStyle, sSize, sCritGold;
+        final Setting sCol, sAmt, sStyle, sSize, sCritGold;
         private final double[] bx = new double[CAP], by = new double[CAP], bz = new double[CAP];
         private final long[] bt = new long[CAP];
         private final boolean[] bcrit = new boolean[CAP];

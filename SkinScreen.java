@@ -22,7 +22,7 @@ import java.util.Set;
 /** Locker tarzı Skin & Pelerin ekranı: sol kategori, arama/sıralama, kart ızgarası, sağda dönen büyük önizleme. Sadece kendi ekranında uygulanır. */
 public class SkinScreen extends Screen {
     private static final int TEXT = 0xFFE9EBF0, DIM = 0xFF858B99, HEAD = 30, FOOT = 28, CW = 54, CH = 72, GAP = 6;
-    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler", "Kombinler", "Petler"};
+    private static final String[] CATS = {"Skinler", "Pelerinler", "Başlık", "Sırt", "Çevre", "Favoriler", "Kombinler", "Petler", "Efektler", "Dönüşümler"};
     private static final String[] FILTERS = {"Hepsi", "Hazır", "Benim"};
 
     /** Izgaradaki bir kart. type 0 = skin, 1 = pelerin, 2 = kozmetik; idx 0 = "kapalı". */
@@ -177,6 +177,18 @@ public class SkinScreen extends Screen {
             for (int i = 0; i < outfits.size(); i++) rows.add(new Row(3, i + 1, null, outfits.get(i).name));
             return;
         }
+        if (cat == 8 || cat == 9) {
+            if (cat == 8) {
+                for (int k = 0; k < 3; k++)
+                    for (int st = 0; st < Extra12.FX_STY[k].length; st++)
+                        if (q.isEmpty() || Extra12.FX_STY[k][st].toLowerCase().contains(q) || Extra12.FX_KIND[k].toLowerCase().contains(q))
+                            rows.add(new Row(5, k * 100 + st + 1, null, Extra12.FX_STY[k][st]));
+            } else {
+                for (int i = 0; i < Cosmetics.TFN.length; i++)
+                    if (q.isEmpty() || Cosmetics.TFN[i].toLowerCase().contains(q)) rows.add(new Row(6, i, null, Cosmetics.TFN[i]));
+            }
+            return;
+        }
         if (cat == 7) for (int i = 0; i < Cosmetics.ALL.length; i++) if (Cosmetics.ALL[i].cat() == 3) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         if (cat >= 2 && cat <= 5) for (int i = 0; i < Cosmetics.ALL.length; i++) if (cat == 5 || Cosmetics.ALL[i].cat() == cat - 2) all.add(new Row(2, i + 1, null, Cosmetics.ALL[i].name()));
         List<Row> out = new ArrayList<>();
@@ -224,6 +236,8 @@ public class SkinScreen extends Screen {
     private boolean equipped(int type, int idx) {
         var m = mod();
         if (type == 4) return false;
+        if (type == 5) return Extra12.fxOn(idx / 100, idx % 100 - 1);
+        if (type == 6) return Cosmetics.TF.value == idx;
         if (type == 3) return idx > 0 && idx <= outfits.size() && outfitWorn(outfits.get(idx - 1));
         if (type == 2) return idx > 0 && Cosmetics.S[idx - 1].value > 0;
         return (type == 0 ? m.sSkin.value : m.sCape.value) == idx;
@@ -370,7 +384,35 @@ public class SkinScreen extends Screen {
         Gfx.vgrad(c, x + 1, y + 1, CW - 2, CH - 2, topc, Anim.mix(base, 0xFF000000, 0.28f));
         Gfx.border(c, x, y, CW, CH, foc ? acc : eq ? Anim.mix(base, acc, 0.6f) : 0xFF000000 | Theme.line());
         int tcx = x + CW / 2;
-        if (r.type == 4) {
+        if (r.type == 5) {
+            int kind = r.idx / 100, st = r.idx % 100 - 1;
+            int kc = kind == 0 ? 0x40D8FF : kind == 1 ? 0x5CFF7A : 0xFFA040;
+            double ph = (System.currentTimeMillis() % 1600) / 1600.0;
+            int cx = tcx, cy = y + 24;
+            if (kind == 0) {
+                for (int k = 0; k < 6; k++) Fx.disc(c, (int) (cx - 16 + k * 6 + ph * 6), cy + (int) (Math.sin(k + st) * 4), 1 + k / 2, Fx.col(Fx.mix(kc, 0xFFFFFF, k / 8f), 60 + k * 30));
+            } else if (kind == 1) {
+                for (int k = 0; k < 2; k++) {
+                    double p = (ph + k * 0.5) % 1.0;
+                    Fx.ring(c, cx, cy + 6, 4 + p * 13, 16, Fx.col(st == 3 ? Fx.hue((float) p, 0.8f, 1f) : kc, (int) (230 * (1 - p))), 1);
+                }
+            } else {
+                for (int k = 0; k < 6; k++) {
+                    double an = k * Math.PI / 3 + st;
+                    double rr = 3 + ph * 13;
+                    Fx.disc(c, (int) (cx + Math.cos(an) * rr), (int) (cy + Math.sin(an) * rr), 2, Fx.col(kc, (int) (240 * (1 - ph))));
+                }
+            }
+            Ui.center(c, textRenderer, Extra12.FX_KIND[kind], tcx, y + 44, (kc & 0xFFFFFF) | 0xFF000000, false);
+        } else if (r.type == 6) {
+            float[] tf = Cosmetics.TFS[r.idx];
+            int hw = Math.round(7 * Math.min(1.3f, tf[0])), hh = Math.round(7 * Math.min(1.3f, tf[1]));
+            int bw = Math.round(11 * Math.min(1.4f, tf[0])), bh = Math.round(16 * Math.min(1.25f, tf[1]));
+            if (r.idx == 7) { bw = 13; bh = 16; hw = 8; hh = 8; }
+            int base = y + 46, pc = 0xFF000000 | (acc & 0xFFFFFF);
+            c.fill(tcx - bw / 2, base - bh, tcx + bw / 2, base, Anim.mix(pc, 0xFF000000, 0.25f));
+            c.fill(tcx - hw / 2, base - bh - hh, tcx + hw / 2, base - bh, pc);
+        } else if (r.type == 4) {
             int pl = 0xFF000000 | (acc & 0xFFFFFF);
             c.fill(tcx - 1, y + 16, tcx + 2, y + 40, pl);
             c.fill(tcx - 12, y + 27, tcx + 13, y + 30, pl);
@@ -790,6 +832,8 @@ public class SkinScreen extends Screen {
                 } else applyOutfit(outfits.get(r.idx - 1));
                 return;
             }
+            if (r.type == 5) { Extra12.fxPick(r.idx / 100, r.idx % 100 - 1); Profiles.save(); sig = ""; return; }
+            if (r.type == 6) { Cosmetics.TF.value = r.idx; Profiles.save(); sig = ""; return; }
             if (r.idx > 0 && Gfx.in(mx, my, x + CW - 12, y + 1, 12, 11)) {
                 String k = favKey(r);
                 if (!favs.remove(k)) favs.add(k);

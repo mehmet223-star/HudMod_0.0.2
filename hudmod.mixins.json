@@ -16,7 +16,8 @@
     "ScreenBgMixin",
     "SkyMixin",
     "SkyStateAccess",
-    "FogMixin"
+    "FogMixin",
+    "PlayerScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

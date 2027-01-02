@@ -40,6 +40,35 @@ final class Cosmetics {
         ACC.put("petender", 0xC850FF);
         ACC.put("petdragon", 0xF2C230);
         ACC.put("petbee", 0x2A2A33);
+        ACC.put("bandana", 0xF4F4F4);
+        ACC.put("gradcap", 0xF2C230);
+        ACC.put("pot", 0xC8CCD4);
+        ACC.put("pipe", 0xF2C230);
+        ACC.put("hardhat", 0xFFE060);
+        ACC.put("lemon", 0xF4F0C0);
+        ACC.put("demon", 0xFF5030);
+        ACC.put("glass", 0xFFFFFF);
+        ACC.put("angel", 0xFFF2B0);
+        ACC.put("butterfly", 0xFFE08A);
+    }
+
+    static final String[] TFN = {"Normal", "Minik", "Dev", "Balon", "Ezik", "Uzun ince", "Kağıt", "Nabız"};
+    static final float[][] TFS = {{1, 1, 1}, {.55f, .55f, .55f}, {1.6f, 1.6f, 1.6f}, {1.55f, 1.15f, 1.55f},
+            {1.35f, .6f, 1.35f}, {.7f, 1.3f, .7f}, {1.1f, 1f, .2f}, {1, 1, 1}};
+    static final Setting TF = Setting.choice("cos_tf", "Dönüşüm", 0, TFN).grp("KOZMETİK");
+
+    /** Dönüşüm: sadece yerel oyuncunun (ve Dolap önizlemesinin) model ölçeği. */
+    static void transform(Object state, MatrixStack m) {
+        try {
+            if (TF.value == 0 || !(state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState ps)) return;
+            var mc = MinecraftClient.getInstance();
+            if (!(ps.id == PREVIEW_ID || (mc.player != null && ps.id == mc.player.getId()))) return;
+            float[] t = TFS[Math.min(TF.value, TFS.length - 1)];
+            if (TF.value == TFS.length - 1) {
+                float k = 1f + 0.12f * (float) Math.sin(System.nanoTime() / 1.0e9 * 3.0);
+                m.scale(k, k, k);
+            } else m.scale(t[0], t[1], t[2]);
+        } catch (Throwable ignored) {}
     }
 
     /** Dolap ekranındaki önizleme oyuncusunun sahte kimliği (dünya yokken). */
@@ -69,12 +98,15 @@ final class Cosmetics {
             new C("stars", "Süzülen Yıldızlar", 2), new C("hearts", "Süzülen Kalpler", 2),
             new C("petcreeper", "Minik Creeper", 3), new C("petghast", "Minik Ghast", 3),
             new C("petdragon", "Minik Ejderha", 3), new C("petender", "Minik Enderman", 3),
-            new C("petslime", "Minik Slime", 3), new C("petbee", "Minik Arı", 3)};
+            new C("petslime", "Minik Slime", 3), new C("petbee", "Minik Arı", 3),
+            new C("bandana", "Bandana", 0), new C("gradcap", "Mezuniyet Kepi", 0), new C("pot", "Tencere", 0),
+            new C("pipe", "Pipo", 0), new C("hardhat", "Baret", 0), new C("lemon", "Limon Dilimi", 0),
+            new C("demon", "İblis Kanadı", 1), new C("glass", "Cam Kanat", 1)};
 
     /** Her kozmetiğin varsayılan rengi (1 tabanlı palet indeksi). */
     private static final int RELICS = 5;
 
-    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4, 1, 6, 6, 1, 3, 5, 8, 4, 1, 3, 7, 1, 6, 3, 4};
+    static final int[] DEF = {5, 6, 4, 1, 4, 7, 7, 1, 3, 7, 1, 1, 6, 8, 5, 3, 8, 6, 2, 2, 5, 4, 1, 6, 6, 1, 3, 5, 8, 4, 1, 3, 7, 1, 6, 3, 4, 1, 6, 6, 6, 4, 4, 1, 2};
 
     static final Setting[] S = new Setting[ALL.length];
     private static final Identifier[] ID = new Identifier[ALL.length];
@@ -101,6 +133,8 @@ final class Cosmetics {
 
     static String sig() {
         StringBuilder b = new StringBuilder();
+        b.append(TF.value).append('|');
+        try { for (int k = 0; k < 3; k++) b.append(Extra12.fxMod(k).enabled ? Extra12.fxStyle(k).value : -1).append(','); } catch (Throwable ignored) {}
         for (Setting s : S) b.append(s.value);
         return b.toString();
     }
@@ -175,33 +209,83 @@ final class Cosmetics {
                     b(r, "i" + n, 2, s > 0 ? 1.5f : -3.5f, -10.5f, -3.2f, 2, 2, 0.3f);
                 }
             }
-            case "angel" -> {
+            case "angel", "glass" -> {
+                boolean gl = ALL[i].id.equals("glass");
+                float[] len = {7.5f, 10.5f, 12.5f, 13f, 12f, 10f, 7.5f};
                 for (int s = -1; s <= 1; s += 2) {
-                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 0.5f, 2.5f, 0, 0, 0);
-                    b(w, "sp", 1, s > 0 ? 0 : -13, -1, 0, 13, 1.6f, 1.2f);
-                    float[] len = {13, 12.5f, 11, 9, 7, 5};
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 0.5f, 2.3f, 0, 0, 0);
+                    b(w, "sp", 1, s > 0 ? 0 : -9, -0.7f, 0, 9, 0.9f, 0.45f);
                     for (int k = 0; k < len.length; k++) {
-                        float y = 0.4f + k * 2.0f;
-                        b(w, "f" + k, k % 2 == 1 ? 2 : 0, s > 0 ? 0 : -len[k], y, 0.1f, len[k], 2.2f, 0.9f);
-                        b(w, "t" + k, 3, s > 0 ? len[k] - 1 : -len[k], y, 0.05f, 1, 2.2f, 1.0f);
+                        float ang = -0.85f + k * 0.24f;
+                        float wd = gl ? 2.6f : 1.7f;
+                        ModelPartData f = box(w, "f" + k, gl ? (k % 2 == 0 ? 0 : 2) : 0, 0, 0, 0, 0, 0, 0, s * 0.6f, 0, 0.1f * k, 0, 0, s * ang);
+                        b(f, "b", gl ? (k % 2 == 0 ? 0 : 2) : 0, s > 0 ? 0 : -len[k], -wd / 2, 0, len[k], wd, 0.35f);
+                        b(f, "c", 2, s > 0 ? 0 : -len[k] * 0.55f, -wd / 2 + 0.1f, -0.3f, len[k] * 0.55f, wd - 0.2f, 0.3f);
+                        b(f, "t", 3, s > 0 ? len[k] - 1.2f : -len[k], -wd / 2, 0.02f, 1.2f, wd, 0.4f);
                     }
                 }
             }
-            case "dragon" -> {
+            case "dragon", "demon" -> {
+                boolean dm = ALL[i].id.equals("demon");
                 for (int s = -1; s <= 1; s += 2) {
-                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 0.5f, 2.5f, 0, 0, 0);
-                    b(w, "arm", 0, s > 0 ? 0 : -9, -1, 0, 9, 1.6f, 1.3f);
-                    float[] ang = {0.3f, 0.85f, 1.35f};
-                    float[] fl = {12, 10.5f, 8.5f};
-                    for (int k = 0; k < 3; k++) {
-                        ModelPartData f = box(w, "fg" + k, 0, 0, 0, 0, 0, 0, 0, s * 9f, -0.2f, 0.4f, 0, 0, s * ang[k]);
-                        b(f, "b", 0, s > 0 ? 0 : -fl[k], -0.5f, 0, fl[k], 1.1f, 0.9f);
+                    ModelPartData w = box(r, s < 0 ? "wl" : "wr", 0, 0, 0, 0, 0, 0, 0, s * 1.5f, 0.5f, 2.3f, 0, 0, 0);
+                    float al = dm ? 11 : 9;
+                    b(w, "arm", 0, s > 0 ? 0 : -al, -0.7f, 0, al, 1.0f, 0.6f);
+                    float[] ang = dm ? new float[]{-0.15f, 0.45f, 1.0f, 1.45f} : new float[]{0.3f, 0.85f, 1.35f};
+                    float[] fl = dm ? new float[]{13, 12, 10, 8} : new float[]{12, 10.5f, 8.5f};
+                    for (int k = 0; k < ang.length; k++) {
+                        ModelPartData f = box(w, "fg" + k, 0, 0, 0, 0, 0, 0, 0, s * al, -0.2f, 0.2f, 0, 0, s * ang[k]);
+                        b(f, "b", 0, s > 0 ? 0 : -fl[k], -0.35f, 0, fl[k], 0.7f, 0.5f);
+                        if (dm) b(f, "sp", 3, s > 0 ? fl[k] - 1.5f : -fl[k] - 1f, -0.5f, 0, 2.5f, 1f, 0.5f);
                     }
-                    float[] mx = {0.5f, 1.5f, 2.5f};
-                    float[] mw = {9, 7.5f, 5.5f};
-                    for (int k = 0; k < 3; k++)
-                        b(w, "m" + k, 1, s > 0 ? mx[k] : -(mx[k] + mw[k]), 0.6f + k * 3f, 0.45f, mw[k], 3, 0.3f);
+                    float[] mx = dm ? new float[]{0.5f, 2f, 3.5f, 5f} : new float[]{0.5f, 1.5f, 2.5f};
+                    float[] mw = dm ? new float[]{11, 9.5f, 7.5f, 5.5f} : new float[]{9, 7.5f, 5.5f};
+                    for (int k = 0; k < mx.length; k++)
+                        b(w, "m" + k, 1, s > 0 ? mx[k] : -(mx[k] + mw[k]), 0.4f + k * 2.8f, 0.2f, mw[k], 2.8f, 0.2f);
                 }
+            }
+            case "bandana" -> {
+                b(r, "band", 0, -4.5f, -7.8f, -4.5f, 9, 2, 9);
+                b(r, "knot", 1, -1.6f, -7.6f, 4.4f, 3.2f, 2.4f, 1.4f);
+                b(r, "t1", 0, -1.6f, -5.4f, 4.6f, 1.3f, 4, 0.5f);
+                b(r, "t2", 0, 0.4f, -5.4f, 4.6f, 1.3f, 3.2f, 0.5f);
+                b(r, "dots", 2, -3, -7.3f, -4.7f, 1, 1, 0.3f);
+                b(r, "dots2", 2, 0.5f, -7.3f, -4.7f, 1, 1, 0.3f);
+                b(r, "dots3", 2, 3, -7.3f, -4.7f, 1, 1, 0.3f);
+            }
+            case "gradcap" -> {
+                b(r, "base", 1, -4.6f, -10f, -4.6f, 9.2f, 2.2f, 9.2f);
+                b(r, "board", 1, -6.8f, -11.4f, -6.8f, 13.6f, 1.2f, 13.6f);
+                b(r, "btn", 3, -0.8f, -12f, -0.8f, 1.6f, 0.7f, 1.6f);
+                b(r, "cord", 3, -6.6f, -10.3f, -0.4f, 0.6f, 5.5f, 0.6f);
+                b(r, "tas", 3, -7.1f, -5f, -0.9f, 1.6f, 2f, 1.6f);
+            }
+            case "pot" -> {
+                b(r, "body", 1, -4.8f, -13.2f, -4.8f, 9.6f, 5.4f, 9.6f);
+                b(r, "rim", 2, -5.4f, -13.9f, -5.4f, 10.8f, 1f, 10.8f);
+                b(r, "hl", 0, -8.2f, -12f, -1.2f, 3.4f, 1.3f, 2.4f);
+                b(r, "hr", 0, 4.8f, -12f, -1.2f, 3.4f, 1.3f, 2.4f);
+                b(r, "knob", 3, -1, -15.2f, -1, 2, 1.4f, 2);
+            }
+            case "pipe" -> {
+                b(r, "stem", 1, 0.4f, -2.2f, -6.4f, 1.1f, 1.1f, 3.6f);
+                b(r, "bowl", 0, -0.2f, -5.4f, -7.6f, 2.6f, 3.4f, 2.6f);
+                b(r, "rim", 3, -0.5f, -5.9f, -7.9f, 3.2f, 0.7f, 3.2f);
+            }
+            case "hardhat" -> {
+                b(r, "dome", 0, -4.7f, -11.4f, -4.7f, 9.4f, 3.4f, 9.4f);
+                b(r, "top", 0, -3.6f, -12.4f, -3.6f, 7.2f, 1.1f, 7.2f);
+                b(r, "ridge", 2, -0.9f, -13.1f, -4.3f, 1.8f, 1f, 8.6f);
+                b(r, "brim", 1, -4.7f, -8.7f, -7f, 9.4f, 0.9f, 2.6f);
+                b(r, "lamp", 3, -1.4f, -10.4f, -5.3f, 2.8f, 1.8f, 0.7f);
+            }
+            case "lemon" -> {
+                b(r, "o1", 3, -5f, -9.4f, -3f, 10, 1.2f, 6);
+                b(r, "o2", 3, -3f, -9.4f, -5f, 6, 1.2f, 10);
+                b(r, "i1", 0, -4.2f, -9.8f, -2.4f, 8.4f, 1.2f, 4.8f);
+                b(r, "i2", 0, -2.4f, -9.8f, -4.2f, 4.8f, 1.2f, 8.4f);
+                b(r, "l1", 2, -0.4f, -10.1f, -4f, 0.8f, 0.5f, 8);
+                b(r, "l2", 2, -4f, -10.1f, -0.4f, 8, 0.5f, 0.8f);
             }
             case "backpack" -> {
                 b(r, "body", 0, -4, 1, 2, 8, 10, 4);
@@ -509,7 +593,8 @@ final class Cosmetics {
                 for (int x = 0; x < 128; x++) {
                     int zone = (x >= 64 ? 1 : 0) + (y >= 64 ? 2 : 0);
                     int n = 96 + ((x * 7 + y * 13) % 9) * 2 + ((x ^ y) & 1) * 3;
-                    img.setColorArgb(x, y, 0xFF000000 | shade(z[zone], n));
+                    int al = ALL[i].id.equals("glass") ? (zone == 0 || zone == 2 ? 120 : 230) : 255;
+                    img.setColorArgb(x, y, (al << 24) | shade(z[zone], n));
                 }
             }
             var tm = MinecraftClient.getInstance().getTextureManager();
@@ -517,6 +602,9 @@ final class Cosmetics {
             tm.registerTexture(ID[i], (AbstractTexture) Extra4.makeTexture(img));
         } catch (Throwable ignored) {}
     }
+
+    /** Kanatlar: tam parlaklıkta çizilir (karanlıkta da parlar). */
+    static final java.util.Set<String> WINGS = java.util.Set.of("angel", "dragon", "butterfly", "demon", "glass");
 
     private static void animate(int i, ModelPart root, double sec) {
         String id = ALL[i].id;
@@ -559,9 +647,9 @@ final class Cosmetics {
                 root.getChild("fr").yScale = k;
             }
         } catch (Throwable ignored) {}
-        if (id.equals("angel") || id.equals("dragon") || id.equals("butterfly")) {
-            float a = (id.equals("angel") ? 0.45f : 0.55f) + 0.13f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8));
-            float lift = 0.28f + 0.06f * (float) Math.sin(sec * (id.equals("angel") ? 2.4 : 1.8) + 0.8);
+        if (WINGS.contains(id)) {
+            float a = (id.equals("angel") || id.equals("glass") ? 0.45f : 0.55f) + 0.13f * (float) Math.sin(sec * (id.equals("angel") || id.equals("glass") ? 2.4 : 1.8));
+            float lift = 0.28f + 0.06f * (float) Math.sin(sec * (id.equals("angel") || id.equals("glass") ? 2.4 : 1.8) + 0.8);
             try {
                 root.getChild("wr").yaw = -a;
                 root.getChild("wl").yaw = a;
@@ -591,7 +679,10 @@ final class Cosmetics {
             m.push();
             (ALL[i].cat == 0 ? pm.head : pm.body).applyTransform(m);
             if (ALL[i].id.equals("halo")) m.translate(0f, (float) Math.sin(sec * 2.0) * 0.5f / 16f, 0f);
-            q.getBatchingQueue(0).submitModelPart(root, m, RenderLayers.entityCutoutNoCull(ID[i]), light, OverlayTexture.DEFAULT_UV, null);
+            boolean glass = ALL[i].id.equals("glass");
+            boolean glow = WINGS.contains(ALL[i].id);
+            q.getBatchingQueue(0).submitModelPart(root, m, glass ? RenderLayers.entityTranslucentEmissive(ID[i]) : RenderLayers.entityCutoutNoCull(ID[i]),
+                    glow ? 0xF000F0 : light, OverlayTexture.DEFAULT_UV, null);
             m.pop();
         }
     }
