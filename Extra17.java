@@ -68,8 +68,8 @@ final class Extra17 {
         int[] st = s.cur();
         double t = now / 1000.0;
 
-        if (s.sNeb.on()) nebula(c, mc, w, st, vis, now);
-        if (s.sAur.on()) aurora(c, mc, w, st, vis, now, t, sw);
+        if (s.sNeb.on() && !s.sShader.on()) nebula(c, mc, w, st, vis, now);
+        if (s.sAur.on() && !s.sShader.on()) aurora(c, mc, w, st, vis, now, t, sw);
         if (s.sPlan.on()) planets(c, mc, w, st, vis, now);
         if (s.sMoon.on() && moon[1] > 0.02) moon(c, mc, w, moon, now);
         if (s.sShoot.value > 0) shooting(c, mc, w, s.sShoot.value, vis, now);

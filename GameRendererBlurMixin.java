@@ -20,6 +20,7 @@ public class GameRendererBlurMixin {
             at = @At(value = "FIELD", target = "Lnet/minecraft/class_757;field_53898:Lnet/minecraft/class_2960;", ordinal = 0, opcode = 180),
             require = 0)
     private void hudmod$blurWorld(RenderTickCounter tracker, boolean renderLevel, CallbackInfo ci) {
+        ModHooks.skyFx(this);
         ModHooks.motionBlur(this, false);
     }
 

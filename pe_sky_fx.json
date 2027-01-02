@@ -1,0 +1,36 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "hudmod:post/sky_fx",
+      "inputs": [
+        { "sampler_name": "In", "target": "minecraft:main", "bilinear": true },
+        { "sampler_name": "Depth", "target": "minecraft:main", "use_depth_buffer": true }
+      ],
+      "uniforms": {
+        "SkyConfig": [
+          { "name": "CamR", "type": "vec4", "value": [1, 0, 0, 0] },
+          { "name": "CamU", "type": "vec4", "value": [0, 1, 0, 0] },
+          { "name": "CamF", "type": "vec4", "value": [0, 0, 1, 0] },
+          { "name": "CamPos", "type": "vec4", "value": [0, 0, 0, 0] },
+          { "name": "P0", "type": "vec4", "value": [0, 0, 0, 8] },
+          { "name": "P1", "type": "vec4", "value": [1, 1, 256, 0] },
+          { "name": "ColTop", "type": "vec4", "value": [0, 0, 0, 0] },
+          { "name": "ColHor", "type": "vec4", "value": [0, 0, 0, 0] },
+          { "name": "ColAcc", "type": "vec4", "value": [0, 0, 0, 0] },
+          { "name": "P2", "type": "vec4", "value": [0, 0, 0, 0] }
+        ]
+      },
+      "output": "swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:core/blit_screen",
+      "inputs": [ { "sampler_name": "In", "target": "swap" } ],
+      "output": "minecraft:main"
+    }
+  ]
+}
